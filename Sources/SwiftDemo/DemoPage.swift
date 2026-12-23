@@ -9,6 +9,9 @@ enum DemoPage: String, CaseIterable, Identifiable {
     case alertDialog, aboutDialog
     case clamp, wrapBox, multiLayout
     case styleClasses, animations
+    case livingGradient, lightTable, foilCard, ditheredGlobe
+    case fluidInk, dust, stickerPeel, particleLife, liquidSwipe
+    case textFlow, flapBoard, magneticType
 
     struct Group: Identifiable {
         let title: String?
@@ -24,6 +27,9 @@ enum DemoPage: String, CaseIterable, Identifiable {
         Group(title: "Dialogs", pages: [.alertDialog, .aboutDialog]),
         Group(title: "Layout", pages: [.clamp, .wrapBox, .multiLayout]),
         Group(title: "Miscellaneous", pages: [.styleClasses, .animations]),
+        Group(title: "Color and Light", pages: [.livingGradient, .lightTable, .foilCard, .ditheredGlobe]),
+        Group(title: "Matter", pages: [.fluidInk, .dust, .stickerPeel, .particleLife, .liquidSwipe]),
+        Group(title: "Type", pages: [.textFlow, .flapBoard, .magneticType]),
     ]
 
     /// Groups whose pages match the search text; empty groups are left out.
@@ -61,6 +67,18 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .multiLayout: "Multi-Layout View"
         case .styleClasses: "Style Classes"
         case .animations: "Animations"
+        case .livingGradient: "Living Gradient"
+        case .lightTable: "Light Table"
+        case .foilCard: "Foil Card"
+        case .ditheredGlobe: "Dithered Globe"
+        case .fluidInk: "Fluid Ink"
+        case .dust: "Dust"
+        case .stickerPeel: "Sticker Peel"
+        case .particleLife: "Particle Life"
+        case .liquidSwipe: "Liquid Swipe"
+        case .textFlow: "Text Flow"
+        case .flapBoard: "Flap Board"
+        case .magneticType: "Magnetic Type"
         }
     }
 
@@ -87,6 +105,18 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .multiLayout: "rectangle.3.group"
         case .styleClasses: "paintpalette"
         case .animations: "point.topleft.down.to.point.bottomright.curvepath"
+        case .livingGradient: "circle.hexagongrid"
+        case .lightTable: "light.beacon.max"
+        case .foilCard: "sparkles.rectangle.stack"
+        case .ditheredGlobe: "circle.dotted.circle"
+        case .fluidInk: "drop"
+        case .dust: "aqi.medium"
+        case .stickerPeel: "seal"
+        case .particleLife: "atom"
+        case .liquidSwipe: "water.waves"
+        case .textFlow: "text.justify.left"
+        case .flapBoard: "airplane.departure"
+        case .magneticType: "textformat.size"
         }
     }
 
@@ -113,6 +143,18 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .multiLayout: "The same views, arranged in two ways."
         case .styleClasses: "The styles controls and text can take."
         case .animations: "Curves and springs, with their parameters."
+        case .livingGradient: "A mesh of colours that leans towards the pointer."
+        case .lightTable: "Paint with light, and every wall casts a soft shadow."
+        case .foilCard: "A trading card whose foil changes as you tilt it."
+        case .ditheredGlobe: "A world in one bit, black or white and nothing else."
+        case .fluidInk: "Ink that swirls in water where you drag."
+        case .dust: "Delete a message and watch it blow away."
+        case .stickerPeel: "Peel a sticker off by its edge and put it elsewhere."
+        case .particleLife: "Coloured dots with likes and dislikes that start to look alive."
+        case .liquidSwipe: "Pages that pour over each other as you pull."
+        case .textFlow: "A page of text that makes room for whatever moves through it."
+        case .flapBoard: "The clattering board of an old station."
+        case .magneticType: "Letters that grow bold as the pointer comes near."
         }
     }
 
@@ -139,6 +181,18 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .multiLayout: MultiLayoutPage()
         case .styleClasses: StyleClassesPage()
         case .animations: AnimationsPage()
+        case .livingGradient: LivingGradientPage()
+        case .lightTable: LightTablePage()
+        case .foilCard: FoilCardPage()
+        case .ditheredGlobe: DitheredGlobePage()
+        case .fluidInk: FluidInkPage()
+        case .dust: DustPage()
+        case .stickerPeel: StickerPeelPage()
+        case .particleLife: ParticleLifePage()
+        case .liquidSwipe: LiquidSwipePage()
+        case .textFlow: TextFlowPage()
+        case .flapBoard: FlapBoardPage()
+        case .magneticType: MagneticTypePage()
         }
     }
 }

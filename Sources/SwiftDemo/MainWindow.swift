@@ -40,7 +40,7 @@ struct MainWindow: View {
     private var sidebar: some View {
         let groups = DemoPage.groups(matching: search)
         // A Command-click asks for no selection; the page stays.
-        return List(selection: Binding { selection } set: { selection = $0 ?? selection }) {
+        return ScrollViewReader { proxy in List(selection: Binding { selection } set: { selection = $0 ?? selection }) {
             ForEach(groups) { group in
                 Section {
                     ForEach(group.pages) { page in
@@ -53,6 +53,9 @@ struct MainWindow: View {
                     if let title = group.title { Text(title) }
                 }
             }
+        }
+        // A page given at launch may be below the fold.
+        .onAppear { proxy.scrollTo(selection, anchor: .center) }
         }
         .focused($sidebarFocused)
         .overlay {
