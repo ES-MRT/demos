@@ -95,6 +95,15 @@ pub fn form_page(
     )
 }
 
+/// The colours of controls under `label`: the accent of an inactive window is a shade of it, as in SwiftUI.
+pub fn control_palette(label: Rgba) -> Palette {
+    Palette {
+        label,
+        accent_inactive: Rgba { a: 0.1, ..label },
+        ..Palette::system()
+    }
+}
+
 #[derive(PartialEq)]
 pub struct FormPage(pub Form);
 
@@ -127,7 +136,8 @@ impl Component for FormPage {
                         .on_sized(move |event: Event<SizedEventData>| {
                             scrolled_width.set_if_modified(event.area.width())
                         })
-                        .child(form),
+                        .child(form)
+                        .environment(control_palette(Palette::system().label)),
                 ),
             )
     }
@@ -280,15 +290,7 @@ impl Component for IdeaPage {
             true => GLASS_CONTROL.ink_dark,
             false => GLASS_CONTROL.ink_light,
         };
-        let system = Palette::system();
-        let palette = Palette {
-            label,
-            accent: match is_window_active() {
-                true => system.accent,
-                false => Rgba { a: 0.18, ..label },
-            },
-            ..system
-        };
+        let palette = control_palette(label);
         rect()
             .expanded()
             .overflow(Overflow::Clip)

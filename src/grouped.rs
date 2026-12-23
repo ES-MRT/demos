@@ -3,7 +3,7 @@
 use bk::prelude::*;
 use torin::prelude::Gaps;
 
-use crate::layout::is_window_active;
+use crate::layout::{control_palette, is_window_active};
 
 /// A form with SwiftUI's room over the titles of its sections, which leaves less over the first one.
 ///
@@ -75,7 +75,8 @@ impl Component for Scrolled {
                             .on_sized(move |event: Event<SizedEventData>| {
                                 inner_width.set_if_modified(event.area.width())
                             })
-                            .child(form),
+                            .child(form)
+                            .environment(control_palette(Palette::system().label)),
                     ),
             )
     }

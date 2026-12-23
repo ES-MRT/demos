@@ -416,7 +416,8 @@ impl Component for DetailBar {
         let bar = Titlebar::new()
             .title(self.0)
             .with_sidebar(true)
-            .hairline(true);
+            .hairline(true)
+            .style(crate::main_window::faded_title);
         match sidebar_control() {
             Some(control) if control.occupied() > 0.0 => {
                 bar.toolbar_removing(ToolbarDefaultItemKind::SidebarToggle)

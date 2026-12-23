@@ -151,14 +151,7 @@ impl Component for TitleBar {
             .title(self.0.title())
             .with_sidebar(true)
             .hairline(true)
-            // SwiftUI's title fades more than Finder's, which the kit measured, in an inactive window.
-            .style(|style| match is_window_active() {
-                true => style,
-                false => TitlebarStyle {
-                    title: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
-                    ..style
-                },
-            });
+            .style(faded_title);
         let is_shown = sidebar_control().is_some_and(|control| control.occupied() > 0.0);
         use_menu_label(
             "toggle-sidebar",
@@ -302,6 +295,17 @@ impl Component for ExplainLabel {
             .opacity(if is_active { 1.0 } else { 0.3 })
             .child(SystemImage::new("book").image_scale(ImageScale::Large))
             .child(Text::new("How It Works"))
+    }
+}
+
+/// SwiftUI's title over a split view fades more than Finder's, which the kit measured, in an inactive window.
+pub fn faded_title(style: TitlebarStyle) -> TitlebarStyle {
+    match is_window_active() {
+        true => style,
+        false => TitlebarStyle {
+            title: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
+            ..style
+        },
     }
 }
 
