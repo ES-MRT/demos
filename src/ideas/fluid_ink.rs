@@ -206,7 +206,7 @@ impl Component for FluidInkPage {
 }
 
 /// SwiftUI's button is as tall as its label asks for: `height` follows the symbol.
-fn titled_button(title: &'static str, symbol: &'static str, height: f32) -> Button {
+pub(super) fn titled_button(title: &'static str, symbol: &'static str, height: f32) -> Button {
     Button::new(title)
         .label(move || {
             HStack::new()

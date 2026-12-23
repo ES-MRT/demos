@@ -153,61 +153,82 @@ impl Component for BorderlessButton {
 #[derive(Clone, PartialEq)]
 pub struct NumberField {
     title: &'static str,
-    value: State<i64>,
-    range: (i64, i64),
-    step: i64,
-    page_step: i64,
+    value: State<f64>,
+    range: (f64, f64),
+    step: f64,
+    page_step: f64,
+    fraction_digits: usize,
 }
 
 impl NumberField {
-    pub fn new(title: &'static str, value: State<i64>, range: (i64, i64)) -> Self {
+    pub fn new(title: &'static str, value: State<f64>, range: (f64, f64)) -> Self {
         Self {
             title,
             value,
             range,
-            step: 1,
-            page_step: 1,
+            step: 1.0,
+            page_step: 1.0,
+            fraction_digits: 0,
         }
     }
 
-    pub fn step(mut self, step: i64) -> Self {
+    pub fn step(mut self, step: f64) -> Self {
         self.step = step;
         self
     }
 
-    pub fn page_step(mut self, step: i64) -> Self {
+    pub fn page_step(mut self, step: f64) -> Self {
         self.page_step = step;
+        self
+    }
+
+    pub fn fraction_digits(mut self, digits: usize) -> Self {
+        self.fraction_digits = digits;
         self
     }
 }
 
-/// The number typed in `text`, rounded and held inside `range`.
-fn parsed(text: &str, (low, high): (i64, i64)) -> Option<i64> {
+/// The number typed in `text`, rounded to `digits` after the point and held inside `range`.
+fn parsed(text: &str, digits: usize, (low, high): (f64, f64)) -> Option<f64> {
     let number: f64 = text.trim().parse().ok()?;
+    let scale = 10f64.powi(digits as i32);
     number
         .is_finite()
-        .then(|| (number.round() as i64).clamp(low, high))
+        .then(|| ((number * scale).round() / scale).clamp(low, high))
+}
+
+/// `value` with at most `digits` digits after the point.
+fn formatted(value: f64, digits: usize) -> String {
+    let text = format!("{value:.digits$}");
+    match digits {
+        0 => text,
+        _ => text.trim_end_matches('0').trim_end_matches('.').to_string(),
+    }
 }
 
 impl Component for NumberField {
     fn render(&self) -> impl IntoElement {
-        let (mut value, range) = (self.value, self.range);
+        let (mut value, range, digits) = (self.value, self.range, self.fraction_digits);
         let current = *value.read();
-        let mut text = use_state(|| current.to_string());
-        use_side_effect(move || text.set_if_modified(value.read().to_string()));
+        let mut text = use_state(|| formatted(current, digits));
+        use_side_effect(move || text.set_if_modified(formatted(*value.read(), digits)));
         let focus = use_focus_state::<()>();
         let mut commit = move || {
-            if let Some(number) = parsed(&text.peek(), range) {
+            // An untouched text would round the value.
+            if *text.peek() != formatted(*value.peek(), digits)
+                && let Some(number) = parsed(&text.peek(), digits, range)
+            {
                 value.set_if_modified(number);
             }
-            text.set_if_modified(value.peek().to_string());
+            let shown = formatted(*value.peek(), digits);
+            text.set_if_modified(shown);
         };
         use_side_effect(move || {
             if focus.get().is_none() {
                 commit();
             }
         });
-        let mut change = move |by: i64| {
+        let mut change = move |by: f64| {
             commit();
             let stepped = *value.peek() + by;
             value.set_if_modified(stepped.clamp(range.0, range.1));
@@ -393,18 +414,18 @@ mod tests {
     use super::*;
 
     thread_local! {
-        static VALUE: Cell<i64> = const { Cell::new(0) };
+        static VALUE: Cell<f64> = const { Cell::new(0.0) };
         static ORIGIN: Cell<(f64, f64)> = const { Cell::new((0.0, 0.0)) };
     }
 
     fn field() -> impl IntoElement {
-        let value = use_state(|| 50);
+        let value = use_state(|| 50.0);
         VALUE.set(*value.read());
         rect()
             .on_sized(|event: Event<SizedEventData>| {
                 ORIGIN.set((event.area.min_x().into(), event.area.min_y().into()))
             })
-            .child(NumberField::new("Number", value, (0, 100)).page_step(10))
+            .child(NumberField::new("Number", value, (0.0, 100.0)).page_step(10.0))
     }
 
     #[test]
@@ -413,26 +434,27 @@ mod tests {
         let mut window = TestWindow::new(app, Size2D::new(300.0, 100.0));
         release(&mut window, NamedKey::ArrowUp);
         let (x, y) = ORIGIN.get();
-        assert_eq!(VALUE.get(), 50, "a field without the focus takes no keys");
+        assert_eq!(VALUE.get(), 50.0, "a field without the focus takes no keys");
         click(&mut window, (x + 30.0, y + 12.0));
         release(&mut window, NamedKey::ArrowUp);
-        assert_eq!(VALUE.get(), 51);
+        assert_eq!(VALUE.get(), 51.0);
         release(&mut window, NamedKey::PageDown);
-        assert_eq!(VALUE.get(), 41);
+        assert_eq!(VALUE.get(), 41.0);
         for _ in 0..5 {
             release(&mut window, NamedKey::PageDown);
         }
-        assert_eq!(VALUE.get(), 0);
+        assert_eq!(VALUE.get(), 0.0);
         click(&mut window, (x + 70.0, y + 6.0));
-        assert_eq!(VALUE.get(), 1);
+        assert_eq!(VALUE.get(), 1.0);
     }
 
     #[test]
     fn typed_numbers_are_rounded_and_held_in_range() {
-        assert_eq!(parsed(" 49.6 ", (0, 100)), Some(50));
-        assert_eq!(parsed("900", (24, 320)), Some(320));
-        assert_eq!(parsed("-3", (0, 100)), Some(0));
-        assert_eq!(parsed("ten", (0, 100)), None);
-        assert_eq!(parsed("inf", (0, 100)), None);
+        assert_eq!(parsed(" 49.6 ", 0, (0.0, 100.0)), Some(50.0));
+        assert_eq!(parsed("0.00126", 4, (0.0001, 0.01)), Some(0.0013));
+        assert_eq!(parsed("-3", 0, (0.0, 100.0)), Some(0.0));
+        assert_eq!(formatted(0.0013, 5), "0.0013");
+        assert_eq!(parsed("ten", 0, (0.0, 100.0)), None);
+        assert_eq!(parsed("inf", 0, (0.0, 100.0)), None);
     }
 }

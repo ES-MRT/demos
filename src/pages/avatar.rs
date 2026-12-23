@@ -45,7 +45,7 @@ impl Component for AvatarPage {
         let shows_initials = use_state(|| true);
         let mut picture = use_state(|| None::<SkImage>);
         let mut file_name = use_state(|| None::<String>);
-        let size = use_state(|| 128i64);
+        let size = use_state(|| 128.0f64);
         let contacts = use_hook(|| (0..30).map(|_| random_name()).collect::<Vec<_>>());
         let avatar = Avatar {
             name: name.read().clone(),
@@ -152,9 +152,9 @@ impl Component for AvatarPage {
             control_row("File", file),
             control_row(
                 "Size",
-                NumberField::new("Size", size, (24, 320))
-                    .step(8)
-                    .page_step(8),
+                NumberField::new("Size", size, (24.0, 320.0))
+                    .step(8.0)
+                    .page_step(8.0),
             ),
             labeled("Export to File", rect(), Some(export.into_element())),
         ]));

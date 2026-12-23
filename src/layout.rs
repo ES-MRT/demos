@@ -222,8 +222,9 @@ pub struct IdeaPage {
     controls: Vec<Element>,
 }
 
-/// The space under the controls of a page that is not full bleed.
-const CONTROLS_HEIGHT: f32 = 68.0;
+/// The space around the controls, and the one SwiftUI leaves between them and a stage that ends above them.
+const CONTROLS_MARGIN: f32 = 12.0;
+const CONTROLS_GAP: f32 = 8.0;
 const UNBOUNDED: f32 = 4000.0;
 
 impl IdeaPage {
@@ -256,13 +257,15 @@ impl IdeaPage {
 
 impl Component for IdeaPage {
     fn render(&self) -> impl IntoElement {
+        let mut stage_width = use_state(|| 0.0f32);
+        let mut row_width = use_state(|| 0.0f32);
+        // One row of buttons, until the controls are laid out.
+        let mut controls_height = use_state(|| 44.0f32);
         let bottom = if self.is_full_bleed {
             0.0
         } else {
-            CONTROLS_HEIGHT
+            *controls_height.read() + 2.0 * CONTROLS_MARGIN + CONTROLS_GAP
         };
-        let mut stage_width = use_state(|| 0.0f32);
-        let mut row_width = use_state(|| 0.0f32);
         let width = *stage_width.read();
         // Controls that do not fit side by side go under each other.
         let fits = *row_width.read() <= width - 24.0;
@@ -309,7 +312,7 @@ impl Component for IdeaPage {
                 rect()
                     .position(
                         Position::new_absolute()
-                            .bottom(12.0)
+                            .bottom(CONTROLS_MARGIN)
                             .left((width - UNBOUNDED) / 2.0),
                     )
                     .layer(Layer::Overlay)
@@ -319,6 +322,7 @@ impl Component for IdeaPage {
                         controls
                             .padding((10.0, 18.0))
                             .on_sized(move |event: Event<SizedEventData>| {
+                                controls_height.set_if_modified(event.area.height());
                                 if fits {
                                     row_width.set_if_modified(event.area.width());
                                 }

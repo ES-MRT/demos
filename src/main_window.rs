@@ -1,25 +1,36 @@
+use bk::app::use_menu_action;
+use bk::main_menu::{use_menu_enabled, use_menu_label};
 use bk::prelude::*;
 use bk::sidebar::{SidebarSection, sidebar_control};
 use bk::views::feedback::ContentUnavailableView;
 use ctdesign::{Font, SIDEBAR};
 use torin::prelude::Position;
 
-use crate::launch::{argument, set_appearance};
+use crate::commands::{FIND_PAGES, use_commands};
+use crate::launch::argument;
 use crate::layout::is_window_active;
 use crate::page::{DemoWindow, Page, matching};
 use crate::symbols::SystemImage;
 use crate::toasts::Toasts;
 
 pub fn main_window() -> Element {
-    use_hook(|| {
-        if let Some(look) = argument("appearance") {
-            set_appearance(Some(look == "dark"));
+    use_commands();
+    let find = use_focus_state::<()>();
+    use_menu_enabled(FIND_PAGES, true);
+    use_menu_action(move |id| {
+        if id == FIND_PAGES {
+            find.set(Some(()));
         }
     });
     let open = use_open_window();
     use_side_effect(move || {
-        if let Some(demo) = argument("window").and_then(|name| DemoWindow::named(&name)) {
-            open.open_value(demo);
+        let Some(name) = argument("window") else {
+            return;
+        };
+        match DemoWindow::named(&name) {
+            Some(demo) => open.open_value(demo),
+            // `about`, `shortcuts` or `settings`.
+            None => open.open(&name),
         }
     });
     let page = use_state(|| {
@@ -43,10 +54,12 @@ pub fn main_window() -> Element {
                 .width(Size::fill())
                 .padding((0.0, 0.0, 8.0, 0.0))
                 .child(
-                    SearchField::new(search, "Find pages").style(|style| SearchFieldStyle {
-                        height: 29.0,
-                        ..style
-                    }),
+                    SearchField::new(search, "Find pages")
+                        .style(|style| SearchFieldStyle {
+                            height: 29.0,
+                            ..style
+                        })
+                        .focused(find, ()),
                 ),
         )
         .maybe_child(
@@ -132,6 +145,14 @@ impl Component for TitleBar {
                     ..style
                 },
             });
+        let is_shown = sidebar_control().is_some_and(|control| control.occupied() > 0.0);
+        use_menu_label(
+            "toggle-sidebar",
+            match is_shown {
+                true => "Hide Sidebar",
+                false => "Show Sidebar",
+            },
+        );
         let bar = match sidebar_control() {
             Some(control) if control.occupied() > 0.0 => {
                 bar.toolbar_removing(ToolbarDefaultItemKind::SidebarToggle)

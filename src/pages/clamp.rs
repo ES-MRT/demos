@@ -13,8 +13,8 @@ pub struct ClampPage;
 
 impl Component for ClampPage {
     fn render(&self) -> impl IntoElement {
-        let maximum = use_state(|| 400i64);
-        let threshold = use_state(|| 300i64);
+        let maximum = use_state(|| 400.0f64);
+        let threshold = use_state(|| 300.0f64);
         let unit = use_state(|| 2usize);
         let mut available = use_state(|| 0.0f32);
         let points_per_unit = match *unit.read() {
@@ -27,15 +27,15 @@ impl Component for ClampPage {
             *maximum.read() as f32 * points_per_unit,
             *threshold.read() as f32 * points_per_unit,
         );
-        let number = |title: &'static str, value: State<i64>| {
+        let number = |title: &'static str, value: State<f64>| {
             Row::new(title).control(
                 rect()
                     .height(Size::px(24.0))
                     .margin((-4.0, 0.0, 0.0, 0.0))
                     .child(
-                        NumberField::new(title, value, (0, 10_000))
-                            .step(10)
-                            .page_step(100),
+                        NumberField::new(title, value, (0.0, 10_000.0))
+                            .step(10.0)
+                            .page_step(100.0),
                     ),
             )
         };

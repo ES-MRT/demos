@@ -1,11 +1,23 @@
-use bk::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
 
+use bk::animation::use_reduced_motion;
+use bk::platform::Timers;
+use bk::prelude::*;
+use torin::prelude::{Content, Position};
+
+use super::fluid_ink::titled_button;
+use super::text_flow_scene::{HEADLINE, HYPHEN_PLACE, PARAGRAPHS, QUOTE, TextFlowScene, paper};
+use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
+use crate::stage_drag::{Press, location};
+use crate::system_type::MonospacedDigits;
 
 pub const STUDY: Study = Study {
     page: Page::TextFlow,
-    elements: "Core Text, Canvas, TimelineView, DragGesture, accessibilityRepresentation",
+    elements: "Stage, Skia's shaper and glyph runs, pointer events, accessibility nodes",
     steps: &[
         "Setting text has a slow part and a fast part. The slow part turns letters into glyphs and measures them. It happens once, when the page opens.",
         "What remains is a list of positions and a list of places where a line may end. Fitting a line is a search in that list, plain arithmetic.",
@@ -43,6 +55,163 @@ pub struct TextFlowPage;
 
 impl Component for TextFlowPage {
     fn render(&self) -> impl IntoElement {
+        let scene = use_scene(TextFlowScene::new);
+        let mut is_paused = use_state(|| false);
+        let grabbed = use_state(|| None::<usize>);
+        let mut is_over_lamp = use_state(|| false);
+        // Asks for one more frame while the clock is stopped.
+        let mut nudges = use_state(|| 0u32);
+        nudges.read();
+        let press = use_hook(Press::default);
+        let focus = use_a11y();
+        let reduce_motion = *use_reduced_motion().read();
+        let is_still = *is_paused.read() || reduce_motion;
+        let is_dark = bk::theme::resolved().scheme.is_dark();
+        {
+            let mut scene = scene.borrow_mut();
+            scene.is_dark = is_dark;
+            scene.is_still = is_still;
+            scene.held = *grabbed.read();
+        }
+
+        let (held, thrown, over, nudged) =
+            (scene.clone(), scene.clone(), scene.clone(), scene.clone());
+        let is_held = press.clone();
+        let stage = press
+            .attach(
+                rect().expanded().a11y_id(focus),
+                move |drag| {
+                    let mut grabbed = grabbed;
+                    let lamps = &mut held.borrow_mut().lamps;
+                    if grabbed.peek().is_none() {
+                        focus.request_focus();
+                        let start = drag.location - drag.translation;
+                        grabbed.set_if_modified(lamps.index_at(start));
+                    }
+                    if let Some(lamp) = *grabbed.peek() {
+                        lamps.drag(lamp, drag.location);
+                    }
+                },
+                move |drag| {
+                    if let Some(lamp) = *grabbed.peek() {
+                        thrown.borrow_mut().lamps.release(lamp, drag.velocity);
+                    }
+                    let mut grabbed = grabbed;
+                    grabbed.set_if_modified(None);
+                },
+            )
+            .on_pointer_move(move |event: Event<PointerEventData>| {
+                if !is_held.is_held() {
+                    let lamp = over.borrow().lamps.index_at(location(&event));
+                    is_over_lamp.set_if_modified(lamp.is_some());
+                }
+            })
+            .on_pointer_leave(move |_| is_over_lamp.set_if_modified(false))
+            .cursor(if grabbed.read().is_some() {
+                CursorIcon::Grabbing
+            } else if *is_over_lamp.read() {
+                CursorIcon::Grab
+            } else {
+                CursorIcon::Default
+            })
+            .a11y_focusable(true)
+            .on_key_down(move |event: Event<KeyboardEventData>| {
+                let by = match event.key {
+                    Key::Named(NamedKey::ArrowLeft) => (-24.0, 0.0),
+                    Key::Named(NamedKey::ArrowRight) => (24.0, 0.0),
+                    Key::Named(NamedKey::ArrowUp) => (0.0, -24.0),
+                    Key::Named(NamedKey::ArrowDown) => (0.0, 24.0),
+                    _ => return,
+                };
+                nudged.borrow_mut().lamps.nudge(by.into());
+                *nudges.write() += 1;
+                event.stop_propagation();
+                event.prevent_default();
+            })
+            .a11y_role(AccessibilityRole::Article)
+            .a11y_alt(HEADLINE)
+            .child(Stage::new(scene.clone()).paused(is_still && grabbed.read().is_none()))
+            .child(StoryForScreenReaders);
+
+        let scattered = scene.clone();
+        let [r, g, b] = paper(is_dark);
+        let (play, play_symbol) = match is_still {
+            true => ("Drift", "play.fill"),
+            false => ("Hold Still", "pause.fill"),
+        };
         IdeaPage::new()
+            .stage(stage)
+            .above_controls(rect().expanded().background(bk::theme::color(Rgba {
+                r,
+                g,
+                b,
+                a: 1.0,
+            })))
+            .control(
+                titled_button(play, play_symbol, 24.0)
+                    .on_press(move |()| is_paused.toggle())
+                    .disabled(reduce_motion),
+            )
+            .control(
+                titled_button("Move Lamps", "shuffle", 24.0).on_press(move |()| {
+                    scattered.borrow_mut().lamps.scatter();
+                    *nudges.write() += 1;
+                }),
+            )
+            .control(Effort(scene))
+    }
+}
+
+/// How long it takes to set the page, read twice a second.
+struct Effort(Rc<RefCell<TextFlowScene>>);
+
+impl PartialEq for Effort {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Component for Effort {
+    fn render(&self) -> impl IntoElement {
+        let scene = self.0.clone();
+        let text = use_state(|| scene.borrow().effort());
+        let timer = use_hook(|| {
+            Timers::get().every(Duration::from_millis(500), move || {
+                let mut text = text;
+                text.set_if_modified(scene.borrow().effort());
+            })
+        });
+        use_drop(move || timer.invalidate());
+        MonospacedDigits {
+            text: text.read().clone(),
+        }
+    }
+}
+
+/// The story as plain text, which the glyphs on the stage are not.
+#[derive(PartialEq)]
+struct StoryForScreenReaders;
+
+impl Component for StoryForScreenReaders {
+    fn render(&self) -> impl IntoElement {
+        let part = |role: AccessibilityRole, text: String| {
+            rect()
+                .width(Size::fill())
+                .height(Size::flex(1.0))
+                .a11y_role(role)
+                .a11y_alt(text)
+                .into_element()
+        };
+        rect()
+            .position(Position::new_absolute().left(0.0).top(0.0))
+            .expanded()
+            .content(Content::Flex)
+            .interactive(false)
+            .child(part(AccessibilityRole::Heading, HEADLINE.into()))
+            .children(PARAGRAPHS.map(|paragraph| {
+                let text = paragraph.replace(HYPHEN_PLACE, "");
+                part(AccessibilityRole::Paragraph, text)
+            }))
+            .child(part(AccessibilityRole::Paragraph, QUOTE.into()))
     }
 }

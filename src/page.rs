@@ -39,6 +39,7 @@ pub enum Page {
     TextFlow,
     FlapBoard,
     MagneticType,
+    Messages,
 }
 
 pub struct Group {
@@ -46,7 +47,7 @@ pub struct Group {
     pub pages: &'static [Page],
 }
 
-pub const GROUPS: [Group; 10] = [
+pub const GROUPS: [Group; 11] = [
     Group {
         title: None,
         pages: &[Page::Welcome],
@@ -105,6 +106,10 @@ pub const GROUPS: [Group; 10] = [
         title: Some("Type"),
         pages: &[Page::TextFlow, Page::FlapBoard, Page::MagneticType],
     },
+    Group {
+        title: Some("Mini Apps"),
+        pages: &[Page::Messages],
+    },
 ];
 
 impl Page {
@@ -144,6 +149,7 @@ impl Page {
             "textFlow" => Self::TextFlow,
             "flapBoard" => Self::FlapBoard,
             "magneticType" => Self::MagneticType,
+            "messages" => Self::Messages,
             _ => return None,
         })
     }
@@ -183,6 +189,7 @@ impl Page {
             Self::TextFlow => "Text Flow",
             Self::FlapBoard => "Flap Board",
             Self::MagneticType => "Magnetic Type",
+            Self::Messages => "Messages",
         }
     }
 
@@ -221,6 +228,7 @@ impl Page {
             Self::TextFlow => "A page of text that makes room for whatever moves through it.",
             Self::FlapBoard => "The clattering board of an old station.",
             Self::MagneticType => "Letters that grow bold as the pointer comes near.",
+            Self::Messages => "A conversation in which every bubble has a way to arrive.",
         }
     }
 
@@ -259,6 +267,7 @@ impl Page {
             Self::TextFlow => "text.justify.left",
             Self::FlapBoard => "airplane.departure",
             Self::MagneticType => "textformat.size",
+            Self::Messages => "bubble.left.and.bubble.right",
         }
     }
 
@@ -316,6 +325,7 @@ impl Page {
             Self::TextFlow => ideas::text_flow::TextFlowPage.into_element(),
             Self::FlapBoard => ideas::flap_board::FlapBoardPage.into_element(),
             Self::MagneticType => ideas::magnetic_type::MagneticTypePage.into_element(),
+            Self::Messages => pages::messages::MessagesPage.into_element(),
         }
     }
 }
@@ -329,6 +339,7 @@ pub enum DemoWindow {
     ViewSwitcher,
     MultiLayout,
     StyleClasses,
+    Messages,
 }
 
 impl DemoWindow {
@@ -341,6 +352,7 @@ impl DemoWindow {
             "viewSwitcher" => Self::ViewSwitcher,
             "multiLayout" => Self::MultiLayout,
             "styleClasses" => Self::StyleClasses,
+            "messages" => Self::Messages,
             _ => return None,
         })
     }
@@ -350,6 +362,7 @@ impl DemoWindow {
             Self::NavigationView => (480, 420),
             Self::NavigationSplit | Self::OverlaySplit | Self::ViewSwitcher => (680, 480),
             Self::MultiLayout | Self::StyleClasses => (800, 640),
+            Self::Messages => (900, 640),
         }
     }
 
@@ -361,6 +374,7 @@ impl DemoWindow {
             Self::ViewSwitcher => pages::view_switcher::ViewSwitcherDemo.into_element(),
             Self::MultiLayout => pages::multi_layout::MultiLayoutDemo.into_element(),
             Self::StyleClasses => pages::style_classes::StyleClassesDemo.into_element(),
+            Self::Messages => crate::messages::MessagesDemo.into_element(),
         }
     }
 }

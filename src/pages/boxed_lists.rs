@@ -29,7 +29,7 @@ impl Component for BoxedListsPage {
         let complex = use_state(|| 0);
         let text = use_state(String::new);
         let suffix_text = use_state(String::new);
-        let number = use_state(|| 50);
+        let number = use_state(|| 50.0);
         let mut is_on = use_state(|| false);
         let choice = use_state(|| 0);
         let license = use_state(|| 0);
@@ -94,7 +94,7 @@ impl Component for BoxedListsPage {
         let password = Section::new().illustration(card([PasswordRow.into_element()]));
         let spin = Section::titled("Spin Rows").illustration(card([control_row(
             "Spin Row",
-            NumberField::new("Spin Row", number, (0, 100)).page_step(10),
+            NumberField::new("Spin Row", number, (0.0, 100.0)).page_step(10.0),
         )]));
         let switch = Section::titled("Switch Rows").illustration(card([HStack::new()
             .width(Size::fill())
