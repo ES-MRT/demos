@@ -1,7 +1,7 @@
 use bk::app::use_menu_action;
 use bk::main_menu::{use_menu_enabled, use_menu_label};
 use bk::prelude::*;
-use bk::sidebar::{SidebarSection, sidebar_control};
+use bk::sidebar::{SidebarSection, is_emphasized, sidebar_control};
 use bk::views::feedback::ContentUnavailableView;
 use bk::views::toast::Toasts;
 use ctdesign::{Font, SIDEBAR};
@@ -196,7 +196,9 @@ impl Component for Row {
         let mut has_scrolled = use_state(|| false);
         let palette = Palette::current();
         let is_active = is_window_active();
-        let tint = if is_active {
+        let tint = if is_active && *self.page.read() == self.item && is_emphasized() {
+            palette.on_accent
+        } else if is_active {
             palette.accent
         } else {
             Rgba {
