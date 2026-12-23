@@ -1,11 +1,11 @@
 use std::cell::Cell;
 
 use bk::prelude::*;
+use bk::views::toast::{Toast, ToastQueue, use_toasts};
 
-use crate::controls::{BorderlessButton, card, control_row};
+use crate::controls::{BorderlessButton, control_row};
 use crate::layout::form_page;
 use crate::page::Page;
-use crate::toasts::{Toast, ToastQueue, toast_id, use_toasts};
 
 thread_local! {
     /// The toast of the deleted items and their number. It outlives the page, because its toast stays when the page is left.
@@ -15,34 +15,21 @@ thread_local! {
 fn delete_one(queue: ToastQueue) {
     let (id, count) = DELETED.get();
     let is_shown = queue.contains(id);
-    let (id, count) = if is_shown {
-        (id, count + 1)
+    let count = if is_shown { count + 1 } else { 1 };
+    let toast = Toast::new(if count == 1 {
+        "“Holiday Photo” deleted".into()
     } else {
-        (toast_id(), 1)
-    };
-    DELETED.set((id, count));
-    let toast = Toast {
-        id,
-        title: if count == 1 {
-            "“Holiday Photo” deleted".into()
-        } else {
-            format!("{count} items deleted")
-        },
-        button: Some((
-            "Undo",
-            Callback::new(move |()| {
-                let items = if count == 1 { "item" } else { "items" };
-                queue.interrupt(Toast {
-                    id: toast_id(),
-                    title: format!("Restoring {count} {items}"),
-                    button: None,
-                });
-            }),
-        )),
-    };
+        format!("{count} items deleted")
+    })
+    .button("Undo", move |()| {
+        let items = if count == 1 { "item" } else { "items" };
+        queue.interrupt(format!("Restoring {count} {items}"));
+    });
     if is_shown {
-        queue.show_toast(toast);
+        DELETED.set((id, count));
+        queue.show(toast.with_id(id));
     } else {
+        DELETED.set((toast.id(), count));
         queue.interrupt(toast);
     }
 }
@@ -59,11 +46,11 @@ impl Component for ToastsPage {
         .disabled(!toasts.contains(DELETED.get().0));
         form_page(
             Page::Toasts,
-            "glass_effect, Presence, Transition",
+            "Toasts, Toast, ToastQueue",
             Some(
-                "The kit has no toast. This one is a glass capsule over the window that shows one message at a time. The pointer over it keeps it open.",
+                "A glass capsule over the window that shows one message at a time. The pointer over it keeps it open.",
             ),
-            [Section::new().illustration(card([
+            [Section::new().children([
                 control_row(
                     "Simple Toast",
                     Button::new("Show").on_press(move |_| toasts.show("This is a toast")),
@@ -88,7 +75,7 @@ impl Component for ToastsPage {
                     "Dismiss All Toasts",
                     Button::new("Dismiss").on_press(move |_| toasts.dismiss_all()),
                 ),
-            ]))],
+            ])],
         )
     }
 }

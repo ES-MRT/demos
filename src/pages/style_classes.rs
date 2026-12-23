@@ -10,7 +10,6 @@ use torin::prelude::{Area, Content, Position};
 use super::split_views::{cover, under_bar};
 use super::style_windows::is_development;
 use super::toggle_groups::IconPicker;
-use crate::controls::card;
 use crate::layout::{StatusPage, run_demo_button};
 use crate::page::{DemoWindow, Page};
 use crate::symbols::SystemImage;
@@ -47,17 +46,17 @@ impl Component for StyleClassesDemo {
     fn render(&self) -> impl IntoElement {
         let mut width = use_state(|| 0.0f32);
         let shows_progress = use_state(|| false);
+        let open = use_open_window();
         let is_narrow = *width.read() <= NARROW;
         let mut scrolled_width = use_state(|| 0.0f32);
         let margin = ((*width.read() - 680.0) / 2.0).max(20.0);
         // A scroller that is always shown takes its room from the margin, not from the form.
         let trailing = (margin - (*width.read() - *scrolled_width.read())).max(0.0);
         let form = [
-            Section::new().illustration(card([Text::new(
-                "Point at a sample to see the code that gives it its look.",
-            )
-            .foreground_style(ShapeStyle::Role(Role::SecondaryLabel))
-            .into_element()])),
+            Section::new().child(
+                Text::new("Point at a sample to see the code that gives it its look.")
+                    .foreground_style(ShapeStyle::Role(Role::SecondaryLabel)),
+            ),
             sample_section(
                 "Buttons",
                 "Style, shape, size and role combine freely. Add a tint for a colour of your own.",
@@ -88,7 +87,7 @@ impl Component for StyleClassesDemo {
                 "A group box holds related content. A section of a grouped form is a boxed list.",
                 [cards()],
             ),
-            Section::new().illustration(card([
+            Section::new().children([
                 rect()
                     .width(Size::fill())
                     .help("Form, Section")
@@ -101,7 +100,7 @@ impl Component for StyleClassesDemo {
                 )
                 .help("Form, a row with use_interaction()")
                 .into_element(),
-            ])),
+            ]),
             sample_section(
                 "App Icons",
                 "A soft shadow lifts an icon off the page. At 32 points and below, macOS picks the small drawing and needs no shadow.",
@@ -122,8 +121,7 @@ impl Component for StyleClassesDemo {
                 "Any view can take these backgrounds, and its text follows.",
                 [Backgrounds.into_element()],
             ),
-            Section::titled("Miscellaneous")
-                .illustration(Miscellaneous { shows_progress }.into_element()),
+            Section::titled("Miscellaneous").children(miscellaneous(shows_progress, open)),
         ]
         .into_iter()
         .fold(Form::new(), Form::section)
@@ -180,7 +178,7 @@ fn sample_section(
                 .child(Text::new(title).font(HEADLINE))
                 .child(secondary(summary, UTILITY_TITLE)),
         )
-        .illustration(card(rows))
+        .children(rows)
 }
 
 fn secondary(text: &'static str, font: Font) -> Text {
@@ -1418,34 +1416,26 @@ impl Component for Backgrounds {
 
 // Miscellaneous
 
-#[derive(PartialEq)]
-struct Miscellaneous {
-    shows_progress: State<bool>,
-}
-
-impl Component for Miscellaneous {
-    fn render(&self) -> impl IntoElement {
-        let open = use_open_window();
-        let other = open.clone();
-        card([
-            window_row("Status Pages", move |()| {
-                open.open_value(DemoWindow::StatusPages(next_window()))
-            }),
-            window_row("Sidebar", move |()| {
-                other.open_value(DemoWindow::SidebarStyle(next_window()))
-            }),
-            switch_row(
-                "Development Window",
-                "Puts a striped bar under the main window's toolbar, drawn with a Path.",
-                is_development(),
-            ),
-            switch_row(
-                "Progress Bar Over Content",
-                "Floats a ProgressView over the top edge of this window.",
-                self.shows_progress,
-            ),
-        ])
-    }
+fn miscellaneous(shows_progress: State<bool>, open: OpenWindowAction) -> [Element; 4] {
+    let other = open.clone();
+    [
+        window_row("Status Pages", move |()| {
+            open.open_value(DemoWindow::StatusPages(next_window()))
+        }),
+        window_row("Sidebar", move |()| {
+            other.open_value(DemoWindow::SidebarStyle(next_window()))
+        }),
+        switch_row(
+            "Development Window",
+            "Puts a striped bar under the main window's toolbar, drawn with a Path.",
+            is_development(),
+        ),
+        switch_row(
+            "Progress Bar Over Content",
+            "Floats a ProgressView over the top edge of this window.",
+            shows_progress,
+        ),
+    ]
 }
 
 /// A number of its own for each window, since the kit shows the open one again for a value it has seen.

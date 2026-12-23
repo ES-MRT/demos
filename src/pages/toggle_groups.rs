@@ -1,7 +1,7 @@
 use bk::prelude::*;
 use torin::prelude::Position;
 
-use crate::controls::{card, control_row, lifted_row};
+use crate::controls::{control_row, lifted_row};
 use crate::layout::form_page;
 use crate::page::Page;
 use crate::symbols::SystemImage;
@@ -36,7 +36,7 @@ impl Component for ToggleGroupsPage {
             Some(
                 "A segmented control always has a background. The flat group is a row of toggle buttons in the borderless style, kept to one choice here.",
             ),
-            [Section::new().illustration(card([
+            [Section::new().children([
                 control_row(
                     "Group with Labels",
                     SegmentedControl::new("Group with Labels", clock)
@@ -75,7 +75,7 @@ impl Component for ToggleGroupsPage {
                         is_round: true,
                     },
                 ),
-            ]))],
+            ])],
         )
     }
 }

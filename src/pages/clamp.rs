@@ -1,7 +1,6 @@
 use bk::prelude::*;
 use bk::views::group::GroupBox;
 
-use crate::controls::NumberField;
 use crate::layout::{PageHeader, PageNote};
 use crate::page::Page;
 
@@ -33,7 +32,8 @@ impl Component for ClampPage {
                     .height(Size::px(24.0))
                     .margin((-4.0, 0.0, 0.0, 0.0))
                     .child(
-                        NumberField::new(title, value, (0.0, 10_000.0))
+                        NumberField::new(title, value)
+                            .range(0.0..=10_000.0)
                             .step(10.0)
                             .page_step(100.0),
                     ),

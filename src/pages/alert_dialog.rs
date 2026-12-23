@@ -1,10 +1,10 @@
 use bk::prelude::*;
 use bk::views::feedback::Alert;
+use bk::views::toast::{Toast, use_toasts};
 use torin::prelude::Gaps;
 
 use crate::layout::{StatusPage, run_demo_button};
 use crate::page::Page;
-use crate::toasts::{Toast, toast_id, use_toasts};
 
 #[derive(PartialEq)]
 pub struct AlertDialogPage;
@@ -16,13 +16,9 @@ impl Component for AlertDialogPage {
         let mut last = use_state(|| 0u64);
         let mut respond = move |response: &'static str| {
             toasts.dismiss(*last.peek());
-            let id = toast_id();
-            toasts.show_toast(Toast {
-                id,
-                title: format!("Response: {response}"),
-                button: None,
-            });
-            last.set(id);
+            let toast = Toast::new(format!("Response: {response}"));
+            last.set(toast.id());
+            toasts.show(toast);
             is_presented.set(false);
         };
         rect()

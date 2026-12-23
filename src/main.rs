@@ -17,7 +17,6 @@ mod stage_drag;
 mod swatch_picker;
 mod symbols;
 mod system_type;
-mod toasts;
 
 use bk::platform::WindowControls;
 use bk::prelude::*;

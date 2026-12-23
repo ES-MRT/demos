@@ -7,16 +7,14 @@ use bk::pasteboard::Pasteboard;
 use bk::prelude::*;
 use bk::views::feedback::ContentUnavailableView;
 use bk::views::group::DisclosureGroup;
+use bk::views::toast::{ToastQueue, use_toasts};
 use ctdesign::LIST_GROUP;
 use torin::prelude::{Content, Gaps, Position};
 
-use crate::controls::{
-    BorderlessButton, NumberField, card, control_row, form_field, labeled, lifted_row,
-};
+use crate::controls::{BorderlessButton, control_row, form_field, labeled, lifted_row};
 use crate::layout::form_page;
 use crate::page::Page;
 use crate::symbols::SystemImage;
-use crate::toasts::use_toasts;
 
 #[derive(PartialEq)]
 pub struct BoxedListsPage;
@@ -34,14 +32,14 @@ impl Component for BoxedListsPage {
         let choice = use_state(|| 0);
         let license = use_state(|| 0);
 
-        let rows = Section::new().illustration(card([
+        let rows = Section::new().children([
             titled("Rows have a title", "They can have a subtitle too").into_element(),
             control_row(
                 "Rows can end with a control",
                 Button::new("Action").on_press(move |_| toasts.show("Action pressed")),
             ),
-        ]));
-        let radios = Section::new().illustration(card(
+        ]);
+        let radios = Section::new().children(
             ["Rows can start with a control", "This one does as well"]
                 .into_iter()
                 .enumerate()
@@ -53,8 +51,8 @@ impl Component for BoxedListsPage {
                     }
                     .into_element()
                 }),
-        ));
-        let bodies = Section::titled("Rows With Body").illustration(card([
+        );
+        let bodies = Section::titled("Rows With Body").children([
             VStack::new()
                 .cross_align(Alignment::Start)
                 .spacing(8.0)
@@ -78,25 +76,27 @@ impl Component for BoxedListsPage {
                 )
                 .child(body_picker("Complex", complex))
                 .into_element(),
-        ]));
+        ]);
         // One section per field, so that each one is a card of its own.
-        let entry = Section::titled("Entry Rows").illustration(card([labeled(
+        let entry = Section::titled("Entry Rows").children([labeled(
             "Entry Row",
             form_field(text, "Text"),
             None,
-        )]));
-        let confirmation = Section::new().illustration(card([ConfirmationRow.into_element()]));
-        let suffix = Section::new().illustration(card([labeled(
+        )]);
+        let confirmation = Section::new().child(ConfirmationRow);
+        let suffix = Section::new().children([labeled(
             "Entry With Suffix",
             form_field(suffix_text, "Text"),
             Some(CopyButton(suffix_text.read().clone()).into_element()),
-        )]));
-        let password = Section::new().illustration(card([PasswordRow.into_element()]));
-        let spin = Section::titled("Spin Rows").illustration(card([control_row(
+        )]);
+        let password = Section::new().child(PasswordRow);
+        let spin = Section::titled("Spin Rows").children([control_row(
             "Spin Row",
-            NumberField::new("Spin Row", number, (0.0, 100.0)).page_step(10.0),
-        )]));
-        let switch = Section::titled("Switch Rows").illustration(card([HStack::new()
+            NumberField::new("Spin Row", number)
+                .range(0.0..=100.0)
+                .page_step(10.0),
+        )]);
+        let switch = Section::titled("Switch Rows").children([HStack::new()
             .width(Size::fill())
             .content(Content::Flex)
             .cross_align(Alignment::Center)
@@ -107,8 +107,8 @@ impl Component for BoxedListsPage {
                     .child(Text::new("Switch Row")),
             )
             .child(Switch::new("Switch Row", is_on).size(ControlSize::Mini))
-            .into_element()]));
-        let combos = Section::titled("Combo Rows").illustration(card([
+            .into_element()]);
+        let combos = Section::titled("Combo Rows").children([
             lifted_row(
                 "Combo Row",
                 0.0,
@@ -143,8 +143,8 @@ impl Component for BoxedListsPage {
                         .child(LicensePicker { selection: license }),
                 )
                 .into_element(),
-        ]));
-        let expanders = Section::titled("Expander Rows").illustration(card([
+        ]);
+        let expanders = Section::titled("Expander Rows").children([
             Expander {
                 title: "Expander Row",
                 accessory: ExpanderAccessory::None,
@@ -160,8 +160,8 @@ impl Component for BoxedListsPage {
                 accessory: ExpanderAccessory::Switch,
             }
             .into_element(),
-        ]));
-        let property = Section::titled("Property Rows").illustration(card([HStack::new()
+        ]);
+        let property = Section::titled("Property Rows").children([HStack::new()
             .width(Size::fill())
             .content(Content::Flex)
             .child(Text::new("Property Row").width(Size::flex(1.0)))
@@ -170,7 +170,7 @@ impl Component for BoxedListsPage {
                     .foreground_style(ShapeStyle::Role(Role::SecondaryLabel))
                     .text_selection(true),
             )
-            .into_element()]));
+            .into_element()]);
         let with_suffix = Section::new()
             .header(
                 HStack::new()
@@ -190,7 +190,7 @@ impl Component for BoxedListsPage {
                     ),
             )
             .row(Row::new("Groups can have a control in their header"));
-        let buttons = Section::titled("Button Rows").illustration(card([button_rows(toasts)]));
+        let buttons = Section::titled("Button Rows").child(button_rows(toasts));
         form_page(
             Page::BoxedLists,
             "Form, Section, Row, TextField, SecureField, NumberField, Switch, PopUpButton, DisclosureGroup",
@@ -229,7 +229,7 @@ fn titled(title: &'static str, subtitle: &'static str) -> VStack {
         )
 }
 
-fn button_rows(toasts: crate::toasts::ToastQueue) -> Element {
+fn button_rows(toasts: ToastQueue) -> Element {
     let button = move |title: &'static str| {
         Button::new(title)
             .size(ControlSize::ExtraLarge)
@@ -374,8 +374,6 @@ impl Component for PasswordRow {
     fn render(&self) -> impl IntoElement {
         let password = use_state(PasswordField::default);
         let mut is_revealed = use_state(|| false);
-        // The kit's secure field gives no focus handle, so a new one that focuses itself takes its place.
-        let mut focus_turn = use_state(|| 0u32);
         let focus = use_focus_state::<()>();
         let title = if *is_revealed.read() {
             "Hide Password"
@@ -389,11 +387,8 @@ impl Component for PasswordRow {
         };
         let is_empty = password.read().masked().is_empty();
         let palette = Palette::current();
-        let turn = *focus_turn.read();
         let secret = SecureField::new(password, "Password Entry")
-            .key(turn)
             .revealed(*is_revealed.read())
-            .auto_focus(turn > 0)
             .width(Size::Inner)
             .control_style(|style: TextFieldStyle| TextFieldStyle {
                 padding_x: 0.0,
@@ -406,7 +401,7 @@ impl Component for PasswordRow {
             .overflow(Overflow::Clip)
             .direction(Direction::Horizontal)
             .main_align(Alignment::End)
-            .on_press(move |_| *focus_turn.write() += 1)
+            .on_press(move |_| focus.set(Some(())))
             .maybe_child(
                 is_empty.then(|| Text::new("Password").color(color(palette.secondary_label))),
             )
@@ -419,9 +414,7 @@ impl Component for PasswordRow {
             }));
         let reveal = BorderlessButton::new(title, symbol, move |()| {
             is_revealed.toggle();
-            if focus_turn.peek().gt(&0) {
-                *focus_turn.write() += 1;
-            }
+            focus.set(Some(()));
         });
         labeled("Password Entry", field, Some(reveal.into_element()))
     }
@@ -656,23 +649,10 @@ impl Component for LicenseList {
                 ..style
             })
             .auto_focus(true)
-            .on_submit(move |_| {
-                if let Some(license) = *highlighted.peek() {
-                    pick(license);
-                }
-            });
-        let is_empty = matches.is_empty();
-        let list = ScrollView::new()
-            .controller(scroll)
-            .expanded()
-            .child(rect().width(Size::fill()).padding(10.0).children(rows));
-        rect()
-            .expanded()
-            // shortcut: the field keeps the key presses, so the arrows move on release; use its key hook when the kit has one.
-            .on_global_key_up(move |event: Event<KeyboardEventData>| {
-                let offset = match event.key {
-                    Key::Named(NamedKey::ArrowDown) => 1,
-                    Key::Named(NamedKey::ArrowUp) => -1,
+            .on_navigate(move |key| {
+                let offset = match key {
+                    NamedKey::ArrowDown => 1,
+                    NamedKey::ArrowUp => -1,
                     _ => return,
                 };
                 let matches = matching(&search.peek());
@@ -687,6 +667,18 @@ impl Component for LicenseList {
                     highlighted.set(Some(*license));
                 }
             })
+            .on_submit(move |_| {
+                if let Some(license) = *highlighted.peek() {
+                    pick(license);
+                }
+            });
+        let is_empty = matches.is_empty();
+        let list = ScrollView::new()
+            .controller(scroll)
+            .expanded()
+            .child(rect().width(Size::fill()).padding(10.0).children(rows));
+        rect()
+            .expanded()
             .child(rect().width(Size::fill()).padding(10.0).child(field))
             .child(
                 rect()
@@ -707,7 +699,7 @@ mod tests {
     use torin::prelude::Size2D;
 
     use super::*;
-    use crate::controls::testing::{release, settle};
+    use crate::controls::testing::settle;
 
     thread_local!(static CHOICE: Cell<(usize, bool)> = const { Cell::new((0, true)) });
 
@@ -722,8 +714,8 @@ mod tests {
         settle(&mut window);
         window.runner.write_text("BSD");
         settle(&mut window);
-        release(&mut window, NamedKey::ArrowUp);
-        release(&mut window, NamedKey::ArrowDown);
+        window.runner.press_key(Key::Named(NamedKey::ArrowUp));
+        window.runner.press_key(Key::Named(NamedKey::ArrowDown));
         window.runner.press_key(Key::Named(NamedKey::Enter));
         settle(&mut window);
         let (license, is_open) = CHOICE.get();
