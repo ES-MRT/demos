@@ -87,8 +87,6 @@ pub fn use_commands() {
         let look = argument(APPEARANCE).unwrap_or_else(|| appearance.peek().clone());
         set_appearance(is_dark(&look));
     });
-    #[cfg(not(target_os = "macos"))]
-    crate::launch::use_look(appearance, is_dark);
     use_submenu_items(APPEARANCE, looks(&appearance.read()));
     let full_width = use_state(|| None::<f64>);
     use_menu_action(move |id| {

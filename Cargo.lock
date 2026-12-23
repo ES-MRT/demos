@@ -402,7 +402,6 @@ name = "bk-demo"
 version = "0.1.0"
 dependencies = [
  "bk",
- "ctappearance",
  "ctdesign",
  "freya-animation",
  "freya-core",
