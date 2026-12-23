@@ -31,7 +31,8 @@ pub fn main_window() -> Element {
     let groups = matching(&search.read());
 
     let sidebar = Sidebar::new()
-        .traffic_lights(true)
+        // Where the system draws the lights; the rows then end under the search field, as in a SwiftUI sidebar.
+        .traffic_lights(!cfg!(target_os = "macos"))
         .style(|style| SidebarStyle {
             lights_gap: style.lights_gap + 8.0,
             ..style
@@ -119,12 +120,7 @@ impl Component for TitleBar {
         let button = rect()
             .child(
                 Button::new("How It Works")
-                    .label(|| {
-                        HStack::new()
-                            .spacing(6.0)
-                            .child(SystemImage::new("book").image_scale(ImageScale::Large))
-                            .child(Text::new("How It Works"))
-                    })
+                    .label(|| ExplainLabel)
                     .on_press(move |_| is_explaining.toggle()),
             )
             .popover(is_explaining, (340.0, 480.0), move || {
@@ -149,6 +145,7 @@ struct Row {
 
 impl Component for Row {
     fn render(&self) -> impl IntoElement {
+        let mut has_scrolled = use_state(|| false);
         let palette = Palette::current();
         let is_active = palette.accent == Palette::system().accent;
         let tint = if is_active {
@@ -160,6 +157,21 @@ impl Component for Row {
             }
         };
         let icon = SIDEBAR.app_icon as f32;
+        // A page given at launch may be below the fold.
+        let (list, item, is_selected) = (
+            use_consume::<ScrollController>(),
+            self.item,
+            *self.page.peek() == self.item,
+        );
+        use_side_effect(move || {
+            if is_selected && !*has_scrolled.peek() && list.geometry().content_size.1 > 0.0 {
+                has_scrolled.set(true);
+                list.scroll_to(
+                    ScrollPosition::id(item.title(), Some(Alignment::Center)),
+                    Animation::None,
+                );
+            }
+        });
         rect()
             .width(Size::fill())
             .child(
@@ -196,6 +208,7 @@ impl Component for Row {
                             .centered(),
                     ),
             )
+            .id(self.item.title())
     }
 }
 
@@ -213,5 +226,20 @@ impl Component for SidebarToggle {
                 }
             }),
         )
+    }
+}
+
+/// Dims in an inactive window, as every toolbar item of AppKit.
+#[derive(PartialEq)]
+struct ExplainLabel;
+
+impl Component for ExplainLabel {
+    fn render(&self) -> impl IntoElement {
+        let is_active = Palette::current().accent == Palette::system().accent;
+        HStack::new()
+            .spacing(6.0)
+            .opacity(if is_active { 1.0 } else { 0.3 })
+            .child(SystemImage::new("book").image_scale(ImageScale::Large))
+            .child(Text::new("How It Works"))
     }
 }

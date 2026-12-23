@@ -1,0 +1,39 @@
+# BK-Demo
+
+The Swift Demo built again from zero in Rust with [BarrierKit](https://github.com/ES-MRT/barrierkit): the same 33
+pages, demo windows, texts and shaders, to put both apps side by side. The code, texts and icon are original.
+
+Every page ends with the elements it is made of and what the kit does not have. The pages of ideas explain their
+technique under How It Works.
+
+## Build and Run
+
+Needs Rust and a checkout of BarrierKit next to this folder (see `.cargo/config.toml`).
+
+```sh
+./build.sh
+open "build/BK Demo.app"
+```
+
+Open a page, a demo window or an explanation directly, in light or dark. The names are the ones of the Swift demo:
+
+```sh
+open "build/BK Demo.app" --args -page fluidInk -appearance dark -study YES
+open "build/BK Demo.app" --args -window styleClasses
+```
+
+## Test
+
+```sh
+cargo test
+tools/pair.sh fluidInk buttons   # build/shots/pair.png: the Swift demo on the left, this one on the right
+```
+
+`tools/pair.sh` needs captures of the Swift demo in `build/ref`, which are not in the repository.
+
+## Layout
+
+- `src/gpu.rs`: shaders of several passes over Skia, written in SkSL
+- `src/layout.rs`, `src/page.rs`: what every page shares, and the list of pages
+- `src/pages`, `src/ideas`: one file per page
+- `docs/BUILDER.md`: rules to add or change a page

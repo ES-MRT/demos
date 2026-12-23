@@ -5,6 +5,8 @@ mod layout;
 mod main_window;
 mod page;
 mod pages;
+mod stage_drag;
+mod swatch_picker;
 mod symbols;
 mod toasts;
 

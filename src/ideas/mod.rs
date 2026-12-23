@@ -1,9 +1,12 @@
 pub mod dithered_globe;
+mod dithered_globe_scene;
 pub mod dust;
 pub mod flap_board;
 pub mod fluid_ink;
+mod fluid_ink_scene;
 pub mod foil_card;
 pub mod light_table;
+mod light_table_scene;
 pub mod liquid_swipe;
 pub mod living_gradient;
 pub mod magnetic_type;

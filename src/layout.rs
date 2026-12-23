@@ -3,6 +3,7 @@
 use bk::adornments::Link;
 use bk::prelude::*;
 use bk::views::group::GroupBox;
+use ctdesign::GLASS_CONTROL;
 use torin::prelude::{Content, Gaps, Position};
 
 use crate::page::Page;
@@ -196,6 +197,7 @@ pub struct IdeaPage {
 
 /// The space under the controls of a page that is not full bleed.
 const CONTROLS_HEIGHT: f32 = 68.0;
+const UNBOUNDED: f32 = 4000.0;
 
 impl IdeaPage {
     pub fn new() -> Self {
@@ -232,9 +234,31 @@ impl Component for IdeaPage {
         } else {
             CONTROLS_HEIGHT
         };
+        let mut stage_width = use_state(|| 0.0f32);
+        let mut row_width = use_state(|| 0.0f32);
+        let width = *stage_width.read();
+        // Controls that do not fit side by side go under each other.
+        let fits = *row_width.read() <= width - 24.0;
+        let controls = if fits {
+            rect().direction(Direction::Horizontal).spacing(16.0)
+        } else {
+            rect().spacing(10.0)
+        };
+        let controls = controls.cross_align(Alignment::Center);
+        // Labels on glass are black or white.
+        let palette = Palette {
+            label: match bk::theme::resolved().scheme.is_dark() {
+                true => GLASS_CONTROL.ink_dark,
+                false => GLASS_CONTROL.ink_light,
+            },
+            ..Palette::system()
+        };
         rect()
             .expanded()
             .overflow(Overflow::Clip)
+            .on_sized(move |event: Event<SizedEventData>| {
+                stage_width.set_if_modified(event.area.width())
+            })
             .maybe_child(self.background.clone().map(|background| {
                 rect()
                     .position(Position::new_absolute().top(0.0).left(0.0))
@@ -248,15 +272,24 @@ impl Component for IdeaPage {
                     .child(self.stage.clone()),
             )
             .child(
+                // Wider than any row, so that the row is never squeezed and tells its natural width.
                 rect()
-                    .position(Position::new_absolute().bottom(12.0).left(0.0))
+                    .position(
+                        Position::new_absolute()
+                            .bottom(12.0)
+                            .left((width - UNBOUNDED) / 2.0),
+                    )
                     .layer(Layer::Overlay)
-                    .width(Size::fill())
+                    .width(Size::px(UNBOUNDED))
                     .cross_align(Alignment::Center)
                     .child(
-                        HStack::new()
-                            .spacing(16.0)
+                        controls
                             .padding((10.0, 18.0))
+                            .on_sized(move |event: Event<SizedEventData>| {
+                                if fits {
+                                    row_width.set_if_modified(event.area.width());
+                                }
+                            })
                             .children(self.controls.clone())
                             .glass_effect(
                                 Glass::REGULAR,
@@ -264,9 +297,28 @@ impl Component for IdeaPage {
                                     radius: 22.0,
                                     style: CornerStyle::Continuous,
                                 },
-                            ),
+                            )
+                            .environment(palette),
                     ),
             )
+    }
+}
+
+/// A control of an [`IdeaPage`] after its title, as SwiftUI shows a labelled picker or slider.
+pub fn labeled(title: &'static str, control: impl IntoElement) -> HStack {
+    HStack::new()
+        .spacing(9.0)
+        .child(ControlTitle(title))
+        .child(control)
+}
+
+/// A view of its own, so that its text is made inside the bar and takes the bar's colour.
+#[derive(PartialEq)]
+struct ControlTitle(&'static str);
+
+impl Component for ControlTitle {
+    fn render(&self) -> impl IntoElement {
+        Text::new(self.0)
     }
 }
 
