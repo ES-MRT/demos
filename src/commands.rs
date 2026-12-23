@@ -41,7 +41,10 @@ pub fn commands() -> Commands {
         .group(CommandGroup::before(
             Place::Toolbar,
             vec![
-                MenuItem::submenu("Appearance", looks("System")).with_id(APPEARANCE),
+                MenuItem::submenu("Appearance", looks("System"))
+                    .with_id(APPEARANCE)
+                    // The compositor of Malaysia draws the glass of every app in the look of the desktop.
+                    .with_enabled(cfg!(target_os = "macos")),
                 MenuItem::action(COMPACT_WIDTH, "Toggle Compact Width")
                     .with_shortcut("Ctrl+Shift+M"),
                 MenuItem::Separator,
