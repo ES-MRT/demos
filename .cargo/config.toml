@@ -2,3 +2,4 @@
 [patch."https://github.com/ES-MRT/barrierkit"]
 bk = { path = "../barrierkit/crates/bk" }
 ctdesign = { path = "../barrierkit/crates/ctdesign" }
+ctappearance = { path = "../barrierkit/crates/ctappearance" }

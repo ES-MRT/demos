@@ -24,6 +24,31 @@ pub fn set_appearance(is_dark: Option<bool>) {
     NSApplication::sharedApplication(main_thread).setAppearance(appearance.as_deref());
 }
 
-/// On Linux the desktop's appearance portal decides.
+/// Elsewhere each window takes the look itself, in [`use_look`].
 #[cfg(not(target_os = "macos"))]
 pub fn set_appearance(_: Option<bool>) {}
+
+/// The look of this window where the app has none of its own: the launch argument until another look is `kept`.
+#[cfg(not(target_os = "macos"))]
+pub fn use_look(kept: bk::prelude::State<String>, is_dark: fn(&str) -> Option<bool>) {
+    use std::sync::OnceLock;
+
+    use ctappearance::ColorScheme;
+
+    static AT_LAUNCH: OnceLock<String> = OnceLock::new();
+    bk::theme::use_appearance(move |config| {
+        let kept = kept.read();
+        let look = match argument("appearance") {
+            Some(look) if *AT_LAUNCH.get_or_init(|| kept.clone()) == *kept => look,
+            _ => kept.clone(),
+        };
+        if let Some(is_dark) = is_dark(&look) {
+            config.automatic_scheme = false;
+            config.dark_tint = false;
+            config.color_scheme = match is_dark {
+                true => ColorScheme::Dark,
+                false => ColorScheme::Light,
+            };
+        }
+    });
+}
