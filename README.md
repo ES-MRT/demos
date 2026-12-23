@@ -4,6 +4,10 @@ The Swift Demo built again from zero in Rust with [BarrierKit](https://github.co
 pages, demo windows, texts and shaders, and Messages, a mini app of bubbles, reactions and effects, to put both apps
 side by side. The code, texts and icon are original.
 
+What the demo needed and the kit lacked was first built here, compared with SwiftUI, and then moved into the kit:
+shader passes, springs, keyframes and phases, canvas text, system symbols by name, `NumberField`, `PageView`,
+`BottomSheet`, `Banner`, toasts and `FlowLayout`.
+
 Every page ends with the elements it is made of and what the kit does not have. The pages of ideas explain their
 technique under How It Works.
 
@@ -37,7 +41,6 @@ tools/pair.sh fluidInk buttons   # build/shots/pair.png: the Swift demo on the l
 
 ## Layout
 
-- `src/gpu.rs`: shaders of several passes over Skia, written in SkSL
 - `src/layout.rs`, `src/page.rs`: what every page shares, and the list of pages
 - `src/pages`, `src/ideas`: one file per page
 - `src/messages`: the mini app; `-play slam` and other names play a moment of it at launch

@@ -406,7 +406,7 @@ const TOOLBAR_BUTTON: f32 = 38.0;
 static COUNTS: LazyLock<Vec<String>> =
     LazyLock::new(|| (0..=50).map(|count| format!("{count}.square")).collect());
 
-/// A toolbar button with a symbol that the kit does not have.
+/// A toolbar button with any SF Symbol.
 fn toolbar_button(title: impl Into<Cow<'static, str>>, symbol: &'static str) -> Button {
     let palette = Palette::current();
     let ink = match is_window_active() {

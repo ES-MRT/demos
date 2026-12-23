@@ -177,7 +177,7 @@ impl Component for Composer {
                             Symbol::Ellipsis,
                             effects_menu(),
                         )
-                        // The kit has no such symbol: the button leaves it out, and it is drawn over it.
+                        // The symbol is drawn over the button, as large as the one of the picture.
                         .style(|style| MenuButtonStyle {
                             height: BUTTON,
                             icon_only_size: (BUTTON, BUTTON),
