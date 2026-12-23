@@ -36,8 +36,8 @@ impl Corners {
 
 fn corner_font(weight: f32, width: f32) -> skia_safe::Font {
     let mut font = SystemFont::new(1000.0)
-        .axis(b"wght", weight)
-        .axis(b"wdth", width)
+        .axis("wght", weight)
+        .axis("wdth", width)
         .font();
     font.set_hinting(FontHinting::None);
     font

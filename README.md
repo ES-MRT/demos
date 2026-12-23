@@ -23,6 +23,9 @@ open "build/BK Demo.app" --args -page fluidInk -appearance dark -study YES
 open "build/BK Demo.app" --args -window styleClasses
 ```
 
+On Linux, `cargo build --release` is enough. For the name and icon in a dock, copy `data/local.bk-demo.desktop` to
+`~/.local/share/applications` and `data/local.bk-demo.png` to `~/.local/share/icons/hicolor/512x512/apps`.
+
 ## Test
 
 ```sh

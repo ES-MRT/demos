@@ -90,6 +90,8 @@ fn another_conversation_opens_and_a_narrow_window_has_no_list() {
     click(&mut window, "Jonas Berg");
     assert!(place(&window, "Jonas Berg: Eleven").is_some());
     let mut narrow = open(480.0);
+    // The list takes a moment to slide out.
+    narrow.runner.poll(FRAME, FRAME * 60);
     write(&mut narrow, "narrow");
     assert!(place(&narrow, "Jonas Berg").is_none());
 }

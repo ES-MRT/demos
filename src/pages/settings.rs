@@ -8,14 +8,13 @@ use bk::platform::Timers;
 use bk::prelude::*;
 use bk::views::feedback::ContentUnavailableView;
 use bk::views::navigation_stack::{NavigationPath, NavigationStack};
+use bk::views::toast::{Toasts, use_toasts};
 use torin::prelude::{Gaps, Position};
 
 use super::split_views::window_page;
 use crate::commands::use_commands;
-use crate::controls::card;
 use crate::grouped::{Scrolled, described, grouped_form, title_bar};
 use crate::layout::{is_window_active, run_demo_button};
-use crate::toasts::{Toasts, use_toasts};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Tab {
@@ -102,8 +101,6 @@ impl Subpage {
 
 type Path = State<NavigationPath<Subpage>>;
 
-/// The kit moves the lights of a settings window when a scroll view starts right under its bar.
-const GAP: f32 = 2.0;
 const BAR: f32 = 88.0;
 
 pub fn settings_window() -> Element {
@@ -224,7 +221,7 @@ impl Component for SettingsView {
                 rect()
                     .width(Size::fill())
                     .height(Size::px(728.0 - BAR))
-                    .child(Toasts(content)),
+                    .child(Toasts::new(content)),
             )
     }
 }
@@ -334,11 +331,7 @@ fn results(search: &str, open: impl FnMut(SettingsRow) + 'static) -> Element {
             )),
         )
     });
-    Scrolled {
-        gap: GAP,
-        ..grouped_form(false).section(section).into()
-    }
-    .into_element()
+    Scrolled::from(grouped_form(false).section(section)).into_element()
 }
 
 /// The rows of `group`, each with an accessory and a place to scroll to.
@@ -404,7 +397,6 @@ impl Component for SettingsForm {
                 })
                 .highlighted(target.map(|row| row.title.into())),
             scroller: Some(scroller),
-            gap: GAP,
         }
     }
 }
@@ -438,11 +430,11 @@ impl Component for LayoutSettings {
         };
         let form = grouped_form(false)
             .section(
-                Section::new().illustration(card([Text::new(
+                Section::new().children([Text::new(
                     "A page can start with a description of what its settings are for.",
                 )
                 .foreground_style(ShapeStyle::Role(Role::SecondaryLabel))
-                .into_element()])),
+                .into_element()]),
             )
             .section(section(
                 Section::new().header(described(

@@ -3,7 +3,6 @@ use std::time::Instant;
 use bk::prelude::*;
 
 use crate::animation_player::{AnimationPlayer, Easing, Phase, SpringSettings, TimedSettings};
-use crate::controls::NumberField;
 use crate::layout::{form_page, is_window_active};
 use crate::page::Page;
 
@@ -162,13 +161,16 @@ fn timed_settings(settings: Settings) -> Section {
         .row(Row::new("Easing").control(easing))
         .row(number_row(
             "Duration (ms)",
-            NumberField::new("Duration (ms)", settings.milliseconds, (100.0, 4000.0))
+            NumberField::new("Duration (ms)", settings.milliseconds)
+                .range(100.0..=4000.0)
                 .step(50.0)
                 .page_step(100.0),
         ))
         .row(number_row(
             "Repeat Count",
-            NumberField::new("Repeat Count", settings.repeat_count, (0.0, 10.0)).page_step(1.0),
+            NumberField::new("Repeat Count", settings.repeat_count)
+                .range(0.0..=10.0)
+                .page_step(1.0),
         ))
         .row(Row::toggle("Reverse", settings.reverse))
         .row(Row::toggle("Alternate", settings.alternate))
@@ -177,11 +179,11 @@ fn timed_settings(settings: Settings) -> Section {
 
 fn spring_settings(settings: Settings) -> Section {
     Section::new()
-        .row(number_row("Initial Velocity", NumberField::new("Initial Velocity", settings.velocity, (-1000.0, 1000.0)).page_step(10.0)))
-        .row(number_row("Damping", NumberField::new("Damping", settings.damping, (0.0, 1000.0)).page_step(10.0)))
-        .row(number_row("Mass", NumberField::new("Mass", settings.mass, (0.0, 100.0)).page_step(10.0)))
-        .row(number_row("Stiffness", NumberField::new("Stiffness", settings.stiffness, (0.0, 1000.0)).page_step(10.0)))
-        .row(number_row("Epsilon", NumberField::new("Epsilon", settings.epsilon, (0.0001, 0.01)).step(0.001).page_step(0.001).fraction_digits(5)))
+        .row(number_row("Initial Velocity", NumberField::new("Initial Velocity", settings.velocity).range(-1000.0..=1000.0).page_step(10.0)))
+        .row(number_row("Damping", NumberField::new("Damping", settings.damping).range(0.0..=1000.0).page_step(10.0)))
+        .row(number_row("Mass", NumberField::new("Mass", settings.mass).range(0.0..=100.0).page_step(10.0)))
+        .row(number_row("Stiffness", NumberField::new("Stiffness", settings.stiffness).range(0.0..=1000.0).page_step(10.0)))
+        .row(number_row("Epsilon", NumberField::new("Epsilon", settings.epsilon).range(0.0001..=0.01).step(0.001).page_step(0.001).fraction_digits(5)))
         .row(Row::toggle("Clamp", settings.clamp))
         .footer(
             "Epsilon is how close to the end the spring counts as settled. Without damping it never settles.",

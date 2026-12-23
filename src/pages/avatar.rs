@@ -1,20 +1,21 @@
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::path::Path;
 
+use bk::adornments::initials;
 use bk::canvas::{Canvas as CanvasView, CanvasContext, FontDesign, SystemFont};
 use bk::menu::truncate_middle;
 use bk::platform::WindowControls;
 use bk::prelude::*;
+use bk::views::toast::use_toasts;
 use skia_safe::gradient::{Colors, Gradient, Interpolation};
 use skia_safe::{
     Canvas, Color, Color4f, Data, EncodedImageFormat, FilterMode, Image as SkImage, MipmapMode,
     Paint, Path as SkPath, Point, Rect, SamplingOptions, TileMode, shaders, surfaces,
 };
 
-use crate::controls::{BorderlessButton, NumberField, card, control_row, form_field, labeled};
+use crate::controls::{BorderlessButton, control_row, form_field, labeled};
 use crate::layout::{FormPage, PageNote};
 use crate::page::Page;
-use crate::toasts::use_toasts;
 
 const FIRST: [&str; 22] = [
     "Ada", "Bruno", "Carla", "Dario", "Elena", "Felix", "Greta", "Hugo", "Ines", "Jonas", "Kira",
@@ -130,7 +131,7 @@ impl Component for AvatarPage {
             });
         });
 
-        let settings = Section::new().illustration(card([
+        let settings = Section::new().children([
             labeled(
                 "Text",
                 form_field(name, "Text").autocorrection_disabled(true),
@@ -148,36 +149,36 @@ impl Component for AvatarPage {
             control_row("File", file),
             control_row(
                 "Size",
-                NumberField::new("Size", size, (24.0, 320.0))
+                NumberField::new("Size", size)
+                    .range(24.0..=320.0)
                     .step(8.0)
                     .page_step(8.0),
             ),
             labeled("Export to File", rect(), Some(export.into_element())),
-        ]));
-        let contacts =
-            Section::titled("Contacts").illustration(card(contacts.iter().map(|name| {
-                HStack::new()
-                    .width(Size::fill())
-                    .main_align(Alignment::Start)
-                    .cross_align(Alignment::Center)
-                    .spacing(12.0)
-                    .padding((4.0, 0.0))
-                    .child(Avatar {
-                        name: name.clone(),
-                        shows_initials: true,
-                        picture: None,
-                        size: 40.0,
-                    })
-                    .child(Text::new(name.clone()))
-                    .into_element()
-            })));
-        let note = Section::titled("Made With").illustration(card([PageNote {
-            elements: "Canvas, linear_gradient, raster_n32_premul, FileDialog",
+        ]);
+        let contacts = Section::titled("Contacts").children(contacts.iter().map(|name| {
+            HStack::new()
+                .width(Size::fill())
+                .main_align(Alignment::Start)
+                .cross_align(Alignment::Center)
+                .spacing(12.0)
+                .padding((4.0, 0.0))
+                .child(Avatar {
+                    name: name.clone(),
+                    shows_initials: true,
+                    picture: None,
+                    size: 40.0,
+                })
+                .child(Text::new(name.clone()))
+                .into_element()
+        }));
+        let note = Section::titled("Made With").children([PageNote {
+            elements: "initials, AvatarStyle::gradient_of, Canvas, FileDialog",
             note: Some(
-                "The kit has no avatar view. This one is a circle with a picture, initials or a person symbol. The colour is worked out from the name, so a name always gets the same one.",
+                "This one is drawn with Canvas, in the rounded face and so that it can be exported; the kit’s Avatar gives the initials and the colour of a name, so a name always gets the same one.",
             ),
         }
-        .into_element()]));
+        .into_element()]);
         FormPage(
             Form::new()
                 .section(Section::new().illustration(header))
@@ -210,10 +211,11 @@ impl PartialEq for Avatar {
 impl Component for Avatar {
     fn render(&self) -> impl IntoElement {
         let backing = *Platform::get().current_window().scale_factor.read() as f32;
-        let is_dark = is_dark();
+        let gradient = AvatarStyle::gradient_of(&self.name);
         let mut hasher = DefaultHasher::new();
-        (&self.name, self.shows_initials, is_dark).hash(&mut hasher);
+        (&self.name, self.shows_initials).hash(&mut hasher);
         (self.size.to_bits(), backing.to_bits()).hash(&mut hasher);
+        gradient.map(Rgba::to_rgba8).hash(&mut hasher);
         self.picture
             .as_ref()
             .map(SkImage::unique_id)
@@ -230,13 +232,13 @@ impl Component for Avatar {
             })
             .child(CanvasView::new(
                 hasher.finish(),
-                move |context: &mut CanvasContext| avatar.draw(context.canvas, backing, is_dark),
+                move |context: &mut CanvasContext| avatar.draw(context.canvas, backing, gradient),
             ))
     }
 }
 
 impl Avatar {
-    fn draw(&self, canvas: &Canvas, backing: f32, is_dark: bool) {
+    fn draw(&self, canvas: &Canvas, backing: f32, gradient: [Rgba; 2]) {
         let size = self.size;
         let bounds = Rect::from_wh(size, size);
         let mut paint = Paint::default();
@@ -257,9 +259,7 @@ impl Avatar {
             canvas.restore();
             return;
         }
-        let (light, dark) = COLORS[color_index(&self.name)];
-        let (top, bottom) = if is_dark { dark } else { light };
-        let stops = [top, bottom].map(|rgb| Color4f::from(Color::new(0xff00_0000 | rgb)));
+        let stops = gradient.map(|ink| Color4f::new(ink.r, ink.g, ink.b, ink.a));
         let stops = Colors::new_evenly_spaced(&stops, TileMode::Clamp, None);
         paint.set_shader(shaders::linear_gradient(
             (Point::new(0.0, 0.0), Point::new(0.0, size)),
@@ -300,73 +300,20 @@ impl Avatar {
         let side = (self.size * scale).round() as i32;
         let mut surface = surfaces::raster_n32_premul((side, side))?;
         surface.canvas().scale((scale, scale));
-        self.draw(surface.canvas(), scale, is_dark());
+        self.draw(
+            surface.canvas(),
+            scale,
+            AvatarStyle::gradient_of(&self.name),
+        );
         surface
             .image_snapshot()
             .encode(None, EncodedImageFormat::PNG, None)
     }
 }
 
-fn is_dark() -> bool {
-    let label = Palette::current().label;
-    label.r > 0.5
-}
-
-/// The first letters of the first and the last word.
-fn initials(name: &str) -> String {
-    let mut words = name.split_whitespace();
-    [words.next(), words.next_back()]
-        .into_iter()
-        .flatten()
-        .filter_map(|word| word.chars().next())
-        .flat_map(char::to_uppercase)
-        .collect()
-}
-
-/// The same for a name at every launch.
-fn color_index(name: &str) -> usize {
-    let hash = name.bytes().fold(5381u32, |hash, byte| {
-        hash.wrapping_mul(33) ^ u32::from(byte)
-    });
-    hash as usize % COLORS.len()
-}
-
-type Ends = (u32, u32);
-
-/// SwiftUI's `.gradient` of its system colours with a quarter of black, in light and in dark: red to brown. The black
-/// keeps white initials readable on yellow and mint.
-const COLORS: [(Ends, Ends); 12] = [
-    ((0xd25558, 0xad2326), (0xd15a5d, 0xad2a2c)),
-    ((0xcc8445, 0xad5e18), (0xcb874a, 0xad611e)),
-    ((0xcbad3a, 0xad8a01), (0xcab239, 0xad9101)),
-    ((0x4ca864, 0x20863a), (0x49ae63, 0x1d8d3a)),
-    ((0x2fa99d, 0x008779), (0x2eb3a5, 0x009484)),
-    ((0x2fa6af, 0x00848d), (0x2eaeb8, 0x008e99)),
-    ((0x30a4be, 0x00819e), (0x4faec9, 0x258fae)),
-    ((0x3485d1, 0x005aae), (0x338ad0, 0x0061ae)),
-    ((0x6f67cc, 0x3f37a7), (0x737ccf, 0x4852ae)),
-    ((0xad45bc, 0x891d99), (0xbb52ca, 0x9420a5)),
-    ((0xd0435f, 0xad1b38), (0xd2546e, 0xad223f)),
-    ((0x9a7e6a, 0x73543e), (0xa0846e, 0x7b5c43)),
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn initials_come_from_the_first_and_the_last_word() {
-        assert_eq!(initials("Ada Maria  Berg "), "AB");
-        assert_eq!(initials("élan"), "É");
-        assert_eq!(initials("  "), "");
-    }
-
-    #[test]
-    fn a_name_keeps_its_colour() {
-        assert_eq!(color_index(""), 5381 % 12);
-        assert_eq!(color_index("A"), ((5381 * 33) ^ 65) % 12);
-        assert!(color_index("Viktor Okafor") < COLORS.len());
-    }
 
     #[test]
     fn the_export_is_a_round_png_at_the_screens_scale() {
@@ -378,7 +325,7 @@ mod tests {
         };
         let mut surface = surfaces::raster_n32_premul((48, 48)).expect("a surface");
         surface.canvas().scale((2.0, 2.0));
-        avatar.draw(surface.canvas(), 2.0, false);
+        avatar.draw(surface.canvas(), 2.0, [Rgba::rgb8(0, 0, 0); 2]);
         let pixels = surface.image_snapshot();
         let pixels = pixels.peek_pixels().expect("raster pixels");
         assert_eq!(pixels.get_color((0, 0)).a(), 0);

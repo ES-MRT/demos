@@ -1,7 +1,6 @@
 //! Parts of a grouped form for the windows and sheets that are not a page of the main window.
 
 use bk::prelude::*;
-use torin::prelude::Gaps;
 
 use crate::layout::{control_palette, is_window_active};
 
@@ -41,8 +40,6 @@ pub fn grouped_form(starts_with_title: bool) -> Form {
 pub struct Scrolled {
     pub form: Form,
     pub scroller: Option<ScrollController>,
-    /// How far under the top the scroll view starts; the form stays where it would be without it.
-    pub gap: f32,
 }
 
 impl Component for Scrolled {
@@ -62,7 +59,6 @@ impl Component for Scrolled {
         });
         rect()
             .expanded()
-            .padding(Gaps::new(self.gap, 0.0, 0.0, 0.0))
             .on_sized(move |event: Event<SizedEventData>| width.set_if_modified(event.area.width()))
             .child(
                 ScrollView::new()
@@ -71,7 +67,6 @@ impl Component for Scrolled {
                     .child(
                         rect()
                             .width(Size::fill())
-                            .margin(Gaps::new(-self.gap, 0.0, 0.0, 0.0))
                             .on_sized(move |event: Event<SizedEventData>| {
                                 inner_width.set_if_modified(event.area.width())
                             })
@@ -87,7 +82,6 @@ impl From<Form> for Scrolled {
         Self {
             form,
             scroller: None,
-            gap: 0.0,
         }
     }
 }

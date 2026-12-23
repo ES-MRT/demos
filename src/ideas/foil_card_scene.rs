@@ -736,7 +736,8 @@ mod tests {
     #[ignore]
     fn write_the_art() {
         std::fs::create_dir_all("build/art/bk").unwrap();
-        let layers: [(&str, fn(&Canvas)); 7] = [
+        type Layer = (&'static str, fn(&Canvas));
+        let layers: [Layer; 7] = [
             ("sky", sky),
             ("sun", sun),
             ("sea", sea),

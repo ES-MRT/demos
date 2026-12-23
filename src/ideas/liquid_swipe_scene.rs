@@ -518,7 +518,7 @@ impl Place {
         let expanded = |size: f32| {
             SystemFont::new(size)
                 .weight(900)
-                .axis(b"wdth", 132.0)
+                .axis("wdth", 132.0)
                 .tracking(-size * 0.015)
         };
         // `.minimumScaleFactor(0.5)`.

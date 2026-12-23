@@ -121,19 +121,19 @@ impl Family {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
-    EaseIn,
-    EaseOut,
-    EaseInOut,
+    In,
+    Out,
+    InOut,
 }
 
 impl Direction {
-    pub const ALL: [Self; 3] = [Self::EaseIn, Self::EaseOut, Self::EaseInOut];
+    pub const ALL: [Self; 3] = [Self::In, Self::Out, Self::InOut];
 
     fn title(self) -> &'static str {
         match self {
-            Self::EaseIn => "Ease-In",
-            Self::EaseOut => "Ease-Out",
-            Self::EaseInOut => "Ease-In-Out",
+            Self::In => "Ease-In",
+            Self::Out => "Ease-Out",
+            Self::InOut => "Ease-In-Out",
         }
     }
 }
@@ -182,16 +182,16 @@ impl Easing {
                 let (start, end) = ((0.25, 0.1), (0.25, 1.0));
                 curve(UnitCurve::Bezier { start, end }, progress)
             }
-            Self::Css(Direction::EaseIn) => curve(UnitCurve::EaseIn, progress),
-            Self::Css(Direction::EaseOut) => curve(UnitCurve::EaseOut, progress),
-            Self::Css(Direction::EaseInOut) => curve(UnitCurve::EaseInOut, progress),
+            Self::Css(Direction::In) => curve(UnitCurve::EaseIn, progress),
+            Self::Css(Direction::Out) => curve(UnitCurve::EaseOut, progress),
+            Self::Css(Direction::InOut) => curve(UnitCurve::EaseInOut, progress),
             // The other directions are the ease-in half, turned around or played twice.
-            Self::Shaped(family, Direction::EaseIn) => family.ease_in(progress, false),
-            Self::Shaped(family, Direction::EaseOut) => 1.0 - family.ease_in(1.0 - progress, false),
-            Self::Shaped(family, Direction::EaseInOut) if progress < 0.5 => {
+            Self::Shaped(family, Direction::In) => family.ease_in(progress, false),
+            Self::Shaped(family, Direction::Out) => 1.0 - family.ease_in(1.0 - progress, false),
+            Self::Shaped(family, Direction::InOut) if progress < 0.5 => {
                 family.ease_in(progress * 2.0, true) / 2.0
             }
-            Self::Shaped(family, Direction::EaseInOut) => {
+            Self::Shaped(family, Direction::InOut) => {
                 1.0 - family.ease_in(2.0 - progress * 2.0, true) / 2.0
             }
         }
@@ -311,41 +311,41 @@ mod tests {
 
     #[test]
     fn curves_have_the_values_of_swiftui() {
-        use Direction::{EaseIn, EaseInOut, EaseOut};
+        use Direction::{In, InOut, Out};
         curve(
             Easing::Ease,
             [0.094795, 0.513315, 0.802403, 0.940764, 0.994316],
         );
         curve(
-            Easing::Css(EaseIn),
+            Easing::Css(In),
             [0.017027, 0.129577, 0.315357, 0.554813, 0.839428],
         );
         curve(
-            Easing::Css(EaseOut),
+            Easing::Css(Out),
             [0.160572, 0.445187, 0.684643, 0.870423, 0.982973],
         );
         curve(
-            Easing::Shaped(Family::Back, EaseIn),
+            Easing::Shaped(Family::Back, In),
             [-0.014315, -0.080199, -0.087697, 0.092868, 0.591172],
         );
         curve(
-            Easing::Shaped(Family::Back, EaseInOut),
+            Easing::Shaped(Family::Back, InOut),
             [-0.037519, -0.078834, 0.5, 1.078834, 1.037519],
         );
         curve(
-            Easing::Shaped(Family::Elastic, EaseIn),
+            Easing::Shaped(Family::Elastic, In),
             [0.001953, -0.003906, -0.015625, 0.125, -0.25],
         );
         curve(
-            Easing::Shaped(Family::Elastic, EaseInOut),
+            Easing::Shaped(Family::Elastic, InOut),
             [0.000339, 0.023939, 0.5, 0.976061, 0.999661],
         );
         curve(
-            Easing::Shaped(Family::Bounce, EaseIn),
+            Easing::Shaped(Family::Bounce, In),
             [0.011875, 0.069375, 0.234375, 0.319375, 0.924375],
         );
         curve(
-            Easing::Shaped(Family::Sine, EaseIn),
+            Easing::Shaped(Family::Sine, In),
             [0.012312, 0.108993, 0.292893, 0.546010, 0.843566],
         );
     }
@@ -358,7 +358,7 @@ mod tests {
             assert_eq!((curve.value(0.0), curve.value(1.0)), (0.0, 1.0));
         }
         assert_eq!(
-            Easing::Shaped(Family::Cubic, Direction::EaseInOut).title(),
+            Easing::Shaped(Family::Cubic, Direction::InOut).title(),
             "Ease-In-Out (Cubic)"
         );
     }

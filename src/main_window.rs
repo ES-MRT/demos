@@ -3,6 +3,7 @@ use bk::main_menu::{use_menu_enabled, use_menu_label};
 use bk::prelude::*;
 use bk::sidebar::{SidebarSection, sidebar_control};
 use bk::views::feedback::ContentUnavailableView;
+use bk::views::toast::Toasts;
 use ctdesign::{Font, SIDEBAR};
 use torin::prelude::Position;
 
@@ -11,7 +12,6 @@ use crate::launch::argument;
 use crate::layout::is_window_active;
 use crate::page::{DemoWindow, Page, matching};
 use crate::pages::style_windows::{StripeBar, is_development};
-use crate::toasts::Toasts;
 
 pub fn main_window() -> Element {
     use_commands();
@@ -111,12 +111,11 @@ pub fn main_window() -> Element {
         .maybe_child(is_development().read().then_some(StripeBar))
         .child(
             // The toasts stay when the page changes.
-            Toasts(
+            Toasts::new(
                 rect()
                     .expanded()
                     .key(("page", current))
-                    .child(current.content())
-                    .into_element(),
+                    .child(current.content()),
             ),
         );
 

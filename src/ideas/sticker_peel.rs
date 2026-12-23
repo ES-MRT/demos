@@ -68,7 +68,8 @@ impl Component for StickerPeelPage {
             let scene = scene.clone();
             move || scene.borrow_mut().selection = *selection.read()
         });
-        let act: Rc<dyn Fn(&mut dyn FnMut(&mut StickerPeelScene))> = Rc::new({
+        type Act = Rc<dyn Fn(&mut dyn FnMut(&mut StickerPeelScene))>;
+        let act: Act = Rc::new({
             let scene = scene.clone();
             move |change| {
                 let (chosen, holds) = {

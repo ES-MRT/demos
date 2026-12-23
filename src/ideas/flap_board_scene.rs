@@ -374,8 +374,8 @@ fn letters() -> Option<Vec<Image>> {
     let size = (LETTER.width as i32 * 8, LETTER.height as i32 * 8);
     let mut surface = surfaces::raster_n32_premul(size)?;
     let font = SystemFont::new(152.0)
-        .axis(b"wdth", 60.0)
-        .axis(b"wght", 650.0);
+        .axis("wdth", 60.0)
+        .axis("wght", 650.0);
     let cap = font.font().metrics().1.cap_height;
     let mut paint = Paint::new(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
     paint.set_anti_alias(true);

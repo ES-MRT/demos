@@ -6,16 +6,15 @@ use bk::platform::WindowControls;
 use bk::prelude::*;
 use bk::views::feedback::Sheet;
 use bk::views::navigation_stack::{NavigationPath, NavigationStack};
+use bk::views::toast::{Toasts, use_toasts};
 use torin::prelude::Gaps;
 
 use super::split_views::window_page;
 use crate::commands::use_commands;
-use crate::controls::card;
 use crate::debug_info;
 use crate::grouped::{Scrolled, grouped_form, title_bar};
 use crate::layout::{StatusPage, is_window_active, run_demo_button};
 use crate::page::Page;
-use crate::toasts::{Toasts, use_toasts};
 
 const WIDTH: f32 = 420.0;
 const HEIGHT: f32 = 560.0;
@@ -250,8 +249,8 @@ impl Subpage {
         let form = match self {
             Self::News => news(info),
             Self::Details => grouped_form(false)
-                .section(Section::new().illustration(card([Text::new(info.details).into()])))
-                .section(Section::new().illustration(web_links(info.detail_links))),
+                .section(Section::new().child(Text::new(info.details)))
+                .section(web_links(info.detail_links)),
             Self::Credits => blocks(info.credits),
             Self::Legal => blocks(info.legal),
             Self::Troubleshooting => return window_page(Troubleshooting),
@@ -321,7 +320,7 @@ impl Component for AboutView {
                 rect()
                     .width(Size::fill())
                     .height(Size::px(height))
-                    .child(Toasts(stack.into_element())),
+                    .child(Toasts::new(LinksInside(stack.into_element()))),
             )
             .maybe_child(self.on_done.clone().map(sheet_footer))
     }
@@ -404,9 +403,9 @@ fn root(info: AboutInfo, mut path: State<NavigationPath<Subpage>>) -> Element {
     let form = grouped_form(false)
         .section(Section::new().illustration(Header(info)))
         .section(pages)
-        .section(Section::new().illustration(web_links(SUPPORT_LINKS)));
+        .section(web_links(SUPPORT_LINKS));
     window_page(Scrolled::from(if info.shows_other_apps {
-        form.section(Section::titled("Other Apps").illustration(card([other_app()])))
+        form.section(Section::titled("Other Apps").child(other_app()))
     } else {
         form
     }))
@@ -494,52 +493,31 @@ fn news(info: AboutInfo) -> Form {
     });
     let rows = std::iter::once(Text::new(info.news_intro).into_element()).chain(news);
     grouped_form(true)
-        .section(Section::titled(format!("Version {}", info.news_version)).illustration(card(rows)))
+        .section(Section::titled(format!("Version {}", info.news_version)).children(rows))
 }
 
 fn blocks(blocks: &'static [Block]) -> Form {
     let sections = blocks.iter().map(|(title, lines)| {
-        let lines = lines.iter().map(|line| LinkedLine(line).into_element());
-        Section::titled(*title).illustration(card(lines))
+        let lines = lines.iter().map(|line| Text::markdown(line).into_element());
+        Section::titled(*title).children(lines)
     });
     sections.fold(grouped_form(true), Form::section)
 }
 
-/// The text before a line's link, the link's title and address, and the text after it.
-fn link_parts(line: &'static str) -> Option<[&'static str; 4]> {
-    let (before, rest) = line.split_once('[')?;
-    let (title, rest) = rest.split_once("](")?;
-    let (address, after) = rest.split_once(')')?;
-    Some([before, title, address, after])
-}
-
-/// A line of text with a link that stays inside the demo, which the kit's Markdown would open in the browser.
-// shortcut: a line with a link does not wrap, draw it as one text when the kit's Text can say which link was pressed
+/// Shows where a link of the text would lead, where the kit would open it in the browser.
 #[derive(PartialEq)]
-struct LinkedLine(&'static str);
+struct LinksInside(Element);
 
-impl Component for LinkedLine {
+impl Component for LinksInside {
     fn render(&self) -> impl IntoElement {
         let toasts = use_toasts();
-        let Some([before, title, address, after]) = link_parts(self.0) else {
-            return Text::new(self.0).into_element();
-        };
-        // A line drops the space at its end.
-        let before = before.replace(' ', "\u{a0}");
-        HStack::new()
-            .spacing(0.0)
-            .maybe_child((!before.is_empty()).then(|| Text::new(before)))
-            .child(
-                Link::new(title)
-                    .on_press(move |_| toasts.show(format!("This would open {address}"))),
-            )
-            .maybe_child((!after.is_empty()).then(|| Text::new(after)))
-            .into_element()
+        let show = move |address| toasts.show(format!("This would open {address}"));
+        self.0.clone().environment(OpenUrlAction::new(show))
     }
 }
 
-fn web_links(links: &'static [WebLink]) -> Element {
-    card(links.iter().map(|link| LinkRow(*link).into_element()))
+fn web_links(links: &'static [WebLink]) -> Section {
+    Section::new().children(links.iter().map(|link| LinkRow(*link)))
 }
 
 #[derive(PartialEq)]
@@ -618,7 +596,7 @@ impl Component for Troubleshooting {
             .child(Button::new("Save…").on_press(save));
         Scrolled::from(
             grouped_form(true)
-                .section(Section::titled("Debug Info").illustration(card([facts.into_element()])))
+                .section(Section::titled("Debug Info").child(facts))
                 .section(Section::new().header(buttons)),
         )
     }
@@ -627,16 +605,7 @@ impl Component for Troubleshooting {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pages::split_views::driver::{click, label, open};
-
-    #[test]
-    fn a_line_splits_at_its_link() {
-        assert_eq!(
-            link_parts("Under the [LGPL](https://a.org/b)."),
-            Some(["Under the ", "LGPL", "https://a.org/b", "."])
-        );
-        assert_eq!(link_parts("The studio cat"), None);
-    }
+    use crate::pages::split_views::driver::{click, label, open, settle};
 
     #[test]
     fn the_icon_file_holds_a_picture() {
@@ -657,7 +626,16 @@ mod tests {
         let mut window = open(sample, 420.0);
         assert!(label(&window, "Troubleshooting").is_none());
         click(&mut window, "Legal");
-        click(&mut window, "Read it here");
+        let link = window.runner.find(|node, element| {
+            let text = freya_core::elements::paragraph::Paragraph::try_downcast(element)?;
+            let link = text.spans.iter().any(|span| span.text == "Read it here");
+            let area = node.layout().area;
+            link.then_some((f64::from(area.max_x() - 20.0), f64::from(area.center().y)))
+        });
+        window
+            .runner
+            .click_cursor(link.expect("a line with a link"));
+        settle(&mut window);
         assert!(label(&window, "This would open https://example.org").is_some());
     }
 }

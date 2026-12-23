@@ -307,7 +307,7 @@ const SMALLEST_HEADLINE: usize = 22;
 fn serif(size: f32, weight: f32) -> SystemFont {
     SystemFont::new(size)
         .design(FontDesign::Serif)
-        .axis(b"wght", weight)
+        .axis("wght", weight)
 }
 
 /// Keeps the shaped text of the page and sets it again for every frame.
