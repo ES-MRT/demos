@@ -1,11 +1,12 @@
 use std::f64::consts::PI;
 use std::ops::RangeInclusive;
 
+use bk::animation::Spring;
 use bk::canvas::{CanvasContext, Drawing};
 use bk::shader::ShaderFunction;
 use skia_safe::{Image, Matrix, Paint, Rect, Shader};
 
-use super::picture::{Spring, Sprung, levels, picture, unit_sampler};
+use super::picture::{Sprung, levels, picture, unit_sampler};
 use super::sticker_art::{NAMES, SIDE, sticker};
 
 /// A place or a direction. The kit has no vector with arithmetic, and `Point` of Skia is only 32 bit.
@@ -476,7 +477,7 @@ impl StickerPeelScene {
     // Motion.
 
     fn advance(&mut self, index: usize, delta: f64) {
-        let spring = |duration, bounce| Spring { duration, bounce };
+        let spring = Spring::new;
         let mut sticker = self.stickers[index].clone();
         let lid = self.lid_size();
         let mut range = self.extent(&sticker);

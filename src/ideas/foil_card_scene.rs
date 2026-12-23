@@ -1,5 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
+use bk::animation::Spring;
 use bk::canvas::{CanvasContext, Drawing};
 use bk::shader::ShaderFunction;
 use skia_safe::{
@@ -8,7 +9,7 @@ use skia_safe::{
 };
 
 use super::picture::{
-    Design, Line, Spring, Sprung, capsule, centered, circle, dashed, levels, line, linear, opacity,
+    Design, Line, Sprung, capsule, centered, circle, dashed, levels, line, linear, opacity,
     picture, radial, rgb, rounded, solid, unit_sampler,
 };
 
@@ -107,7 +108,7 @@ impl FoilCardScene {
         };
         let led = self.key_tilt.or(self.pointer);
         let target = led.unwrap_or(sway);
-        let spring = |duration, bounce| Spring { duration, bounce };
+        let spring = Spring::new;
         let lean = match led {
             Some(_) => spring(0.45, 0.3),
             None => spring(1.6, 0.0),

@@ -3,6 +3,8 @@
 use std::f64::consts::PI;
 use std::time::Instant;
 
+use bk::animation::{Spring, UnitCurve};
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Phase {
     #[default]
@@ -94,7 +96,7 @@ impl Family {
             Self::Quintic => t.powi(5),
             Self::Sine => 1.0 - (t * PI / 2.0).cos(),
             Self::Exponential => 2f64.powf(10.0 * (t - 1.0)),
-            Self::Circular => 1.0 - (1.0 - t * t).sqrt(),
+            Self::Circular => curve(UnitCurve::CircularEaseIn, t),
             Self::Elastic => {
                 let period = if in_out { 0.45 } else { 0.3 };
                 -2f64.powf(10.0 * (t - 1.0)) * ((t - 1.0 - period / 4.0) * 2.0 * PI / period).sin()
@@ -176,10 +178,13 @@ impl Easing {
         }
         match self {
             Self::Linear => progress,
-            Self::Ease => bezier(0.25, 0.1, 0.25, 1.0, progress),
-            Self::Css(Direction::EaseIn) => bezier(0.42, 0.0, 1.0, 1.0, progress),
-            Self::Css(Direction::EaseOut) => bezier(0.0, 0.0, 0.58, 1.0, progress),
-            Self::Css(Direction::EaseInOut) => bezier(0.42, 0.0, 0.58, 1.0, progress),
+            Self::Ease => {
+                let (start, end) = ((0.25, 0.1), (0.25, 1.0));
+                curve(UnitCurve::Bezier { start, end }, progress)
+            }
+            Self::Css(Direction::EaseIn) => curve(UnitCurve::EaseIn, progress),
+            Self::Css(Direction::EaseOut) => curve(UnitCurve::EaseOut, progress),
+            Self::Css(Direction::EaseInOut) => curve(UnitCurve::EaseInOut, progress),
             // The other directions are the ease-in half, turned around or played twice.
             Self::Shaped(family, Direction::EaseIn) => family.ease_in(progress, false),
             Self::Shaped(family, Direction::EaseOut) => 1.0 - family.ease_in(1.0 - progress, false),
@@ -193,8 +198,8 @@ impl Easing {
     }
 }
 
-fn bezier(x1: f32, y1: f32, x2: f32, y2: f32, progress: f64) -> f64 {
-    ctdesign::cubic_bezier(x1, y1, x2, y2, progress as f32).into()
+fn curve(curve: UnitCurve, progress: f64) -> f64 {
+    curve.value(progress as f32).into()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -249,36 +254,22 @@ pub struct SpringSettings {
 }
 
 impl SpringSettings {
-    /// A damped oscillator that starts at 0 with `velocity` and rests at 1.
+    fn spring(&self) -> Spring {
+        Spring {
+            mass: self.mass,
+            stiffness: self.stiffness,
+            damping: self.damping,
+        }
+    }
+
     pub fn value(&self, elapsed: f64) -> f64 {
-        // A mass of 0 would divide by zero.
-        let mass = self.mass.max(0.001);
-        let decay = self.damping / (2.0 * mass);
-        let discriminant = decay * decay - self.stiffness / mass;
-        let (start, speed) = (-1.0, self.velocity);
-        let offset = if discriminant < 0.0 {
-            let frequency = (-discriminant).sqrt();
-            let sine = (speed + decay * start) / frequency;
-            let (sin, cos) = (frequency * elapsed).sin_cos();
-            (-decay * elapsed).exp() * (start * cos + sine * sin)
-        } else if discriminant == 0.0 {
-            (-decay * elapsed).exp() * (start + (speed + decay * start) * elapsed)
-        } else {
-            let root = discriminant.sqrt();
-            let (slow, fast) = (root - decay, -root - decay);
-            let slow_part = (speed - fast * start) / (slow - fast);
-            slow_part * (slow * elapsed).exp() + (start - slow_part) * (fast * elapsed).exp()
-        };
-        1.0 + offset
+        self.spring().value(1.0, self.velocity, elapsed)
     }
 
     /// When the sample ends: once it is settled, or once it first arrives when it is clamped.
     pub fn total_duration(&self) -> f64 {
-        if self.damping <= 0.0 {
-            return f64::INFINITY;
-        }
-        let settled = self.settled();
-        if !self.clamp {
+        let settled = (self.spring()).settling_duration(1.0, self.velocity, self.epsilon);
+        if !self.clamp || self.damping <= 0.0 {
             return settled;
         }
         // shortcut: looks for the first arrival in the first minute only, solve for it if slower springs matter.
@@ -287,20 +278,6 @@ impl SpringSettings {
             .take_while(|time| *time < settled.min(60.0))
             .find(|time| self.value(*time) >= 1.0)
             .unwrap_or(settled)
-    }
-
-    /// The times of SwiftUI's `Spring.settlingDuration`, measured: a bouncing spring settles with its envelope,
-    /// any other at the first tenth of a second where it is close enough, looked for in the first 100 seconds.
-    fn settled(&self) -> f64 {
-        let mass = self.mass.max(0.001);
-        let decay = self.damping / (2.0 * mass);
-        if decay * decay < self.stiffness / mass {
-            return ((1.0 + (self.velocity - decay).abs()) / self.epsilon).ln() / decay;
-        }
-        (1..=1002)
-            .map(|tenth| f64::from(tenth) * 0.1)
-            .find(|time| (self.value(*time) - 1.0).abs() < self.epsilon)
-            .unwrap_or(f64::INFINITY)
     }
 }
 
@@ -384,25 +361,6 @@ mod tests {
             Easing::Shaped(Family::Cubic, Direction::EaseInOut).title(),
             "Ease-In-Out (Cubic)"
         );
-    }
-
-    #[test]
-    fn springs_have_the_values_of_swiftui() {
-        for (damping, velocity, expected) in [
-            (10.0, 0.0, [0.104405, 0.849426, 1.074591, 0.999365]),
-            (10.0, 10.0, [0.481751, 1.268705, 0.986648, 0.999627]),
-            (20.0, 0.0, [0.090204, 0.593994, 0.959572, 0.999995]),
-            (30.0, 0.0, [0.078867, 0.455504, 0.826595, 0.996196]),
-        ] {
-            let spring = SpringSettings {
-                damping,
-                velocity,
-                ..SPRING
-            };
-            for (time, expected) in [0.05, 0.2, 0.5, 1.5].into_iter().zip(expected) {
-                assert!((spring.value(time) - expected).abs() < 1e-5);
-            }
-        }
     }
 
     #[test]

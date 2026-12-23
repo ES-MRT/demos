@@ -3,6 +3,7 @@
 use std::f64::consts::PI;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use bk::animation::Spring;
 use bk::canvas::{CanvasContext, Drawing};
 use bk::prelude::{Symbol, SymbolWeight};
 use bk::shader::sampler;
@@ -11,7 +12,7 @@ use skia_safe::{
     Path, PathBuilder, Point, RRect, Rect, TileMode, paint,
 };
 
-use super::picture::{Spring, Sprung, circle, line, linear, opacity, rgb, rgba, solid};
+use super::picture::{Sprung, circle, line, linear, opacity, rgb, rgba, solid};
 use super::text_block::TextLook;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -141,22 +142,10 @@ fn outline(side: Side, pull: &Pull, phase: f64, lead: f64, (width, height): (f64
 }
 
 /// `Animation.interactiveSpring(duration: 0.12)`.
-const FOLLOW: Spring = Spring {
-    duration: 0.12,
-    bounce: 0.14,
-};
-const FALL_BACK: Spring = Spring {
-    duration: 0.65,
-    bounce: 0.5,
-};
-const POUR: Spring = Spring {
-    duration: TURN,
-    bounce: 0.0,
-};
-const ARRIVE: Spring = Spring {
-    duration: 0.7,
-    bounce: 0.45,
-};
+const FOLLOW: Spring = Spring::new(0.12, 0.14);
+const FALL_BACK: Spring = Spring::new(0.65, 0.5);
+const POUR: Spring = Spring::new(TURN, 0.0);
+const ARRIVE: Spring = Spring::new(0.7, 0.45);
 /// Seconds until a turned page is the real one.
 pub const TURN: f64 = 0.75;
 

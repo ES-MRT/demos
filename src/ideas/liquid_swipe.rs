@@ -14,7 +14,7 @@ use crate::page::Page;
 
 pub const STUDY: Study = Study {
     page: Page::LiquidSwipe,
-    elements: "Stage, Skia paths filled with pictures, Sprung, DragGesture",
+    elements: "Stage, Skia paths filled with pictures, Spring, DragGesture",
     steps: &[
         "The next page is ready as a picture, at full size. A shape is filled with it, so only a strip at the edge shows.",
         "The shape is a straight ledge with a bulge. A single number, the progress, sets the ledge, the height and the reach of the bulge.",

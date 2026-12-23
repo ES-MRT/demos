@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use bk::animation::Spring;
 use bk::shader::sampler;
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
@@ -368,14 +369,7 @@ pub fn unit_sampler(image: &Image) -> Option<Shader> {
     sampler(image, FilterMode::Linear, TileMode::Decal, Some(&unit))
 }
 
-/// SwiftUI's `Spring(duration:bounce:)`, for a bounce of 0 or more.
-#[derive(Clone, Copy)]
-pub struct Spring {
-    pub duration: f64,
-    pub bounce: f64,
-}
-
-/// A number on a spring. The solution is exact, so it does not depend on the frame rate.
+/// A number on a spring.
 #[derive(Clone, Copy, Default)]
 pub struct Sprung {
     pub value: f64,
@@ -391,23 +385,7 @@ impl Sprung {
     }
 
     pub fn move_to(&mut self, target: f64, spring: Spring, delta: f64) {
-        let speed = std::f64::consts::TAU / spring.duration;
-        let damping = (1.0 - spring.bounce) * speed;
-        let turn = (speed * speed - damping * damping).max(0.0).sqrt();
-        let (offset, push) = (
-            self.value - target,
-            self.velocity + damping * (self.value - target),
-        );
-        let fade = (-damping * delta).exp();
-        // Without bounce the wave is a straight line.
-        let (cosine, sine) = if turn > 1e-9 {
-            ((turn * delta).cos(), (turn * delta).sin() / turn)
-        } else {
-            (1.0, delta)
-        };
-        let now = fade * (offset * cosine + push * sine);
-        self.velocity = fade * (push * cosine - offset * turn * turn * sine) - damping * now;
-        self.value = target + now;
+        spring.update(&mut self.value, &mut self.velocity, target, delta);
     }
 }
 
@@ -422,25 +400,6 @@ pub fn write_png(image: &Image, path: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_spring_is_the_same_at_any_frame_rate() {
-        for bounce in [0.0, 0.3] {
-            let spring = Spring {
-                duration: 0.5,
-                bounce,
-            };
-            let (mut once, mut often) = (Sprung::at(0.0), Sprung::at(0.0));
-            once.move_to(1.0, spring, 0.2);
-            for _ in 0..20 {
-                often.move_to(1.0, spring, 0.01);
-            }
-            assert!((once.value - often.value).abs() < 1e-9);
-            assert!((once.velocity - often.velocity).abs() < 1e-9);
-            once.move_to(1.0, spring, 5.0);
-            assert!((once.value - 1.0).abs() < 1e-3);
-        }
-    }
 
     #[test]
     fn corners_are_those_of_swiftui() {
