@@ -525,6 +525,8 @@ impl Component for Unavailable {
                         .font(style.description_font)
                         .text_align(TextAlign::Center)
                         .width(Size::fill())
+                        // SwiftUI breaks a longer line.
+                        .max_width(Size::px(360.0))
                         .color(color(palette.secondary_label))
                         .into_element(),
                 )

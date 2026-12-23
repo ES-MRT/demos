@@ -9,7 +9,7 @@ use crate::layout::is_window_active;
 ///
 /// Show it with [`Scrolled`].
 pub fn grouped_form(starts_with_title: bool) -> Form {
-    const EXTRA: f32 = 19.0;
+    const EXTRA: f32 = 20.0;
     Form::new().style(move |style| FormStyle {
         padding: [
             20.0 - if starts_with_title { EXTRA } else { 0.0 },

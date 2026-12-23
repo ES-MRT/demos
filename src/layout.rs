@@ -110,7 +110,7 @@ impl Component for FormPage {
             padding: [style.padding[0], trailing, style.padding[2], margin],
             // SwiftUI leaves more room over a section's title than the kit.
             header_padding: [
-                style.header_padding[0] + 19.0,
+                style.header_padding[0] + 20.0,
                 style.header_padding[1],
                 style.header_padding[2],
                 style.header_padding[3],

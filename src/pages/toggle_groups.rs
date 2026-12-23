@@ -6,7 +6,7 @@ use crate::layout::form_page;
 use crate::page::Page;
 use crate::symbols::SystemImage;
 
-type Item = (&'static str, &'static str);
+pub type Item = (&'static str, &'static str);
 
 const VIEWS: &[Item] = &[
     ("Grid View", "square.grid.2x2"),
@@ -82,12 +82,12 @@ impl Component for ToggleGroupsPage {
 
 /// A segmented control of system symbols. The kit's takes only its own, so these lie over the segments.
 #[derive(PartialEq)]
-struct IconPicker {
-    title: &'static str,
-    selection: State<usize>,
-    items: &'static [Item],
-    segment_width: f32,
-    is_round: bool,
+pub struct IconPicker {
+    pub title: &'static str,
+    pub selection: State<usize>,
+    pub items: &'static [Item],
+    pub segment_width: f32,
+    pub is_round: bool,
 }
 
 impl Component for IconPicker {
