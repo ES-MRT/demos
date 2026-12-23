@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::rc::Rc;
 
+use bk::animation::{AnimatedPhase, UnitCurve};
 use bk::prelude::{Image, Palette, Rgba, Symbol, SymbolWeight};
 use skia_safe::canvas::SaveLayerRec;
 use skia_safe::{
@@ -12,10 +13,8 @@ use skia_safe::{
     SamplingOptions, image_filters,
 };
 
-use super::keyframes::{Curve, EASE_IN_OUT};
 use super::landscape;
 use super::motion::{Dice, MINE, letter_offset};
-use super::phases::Phase;
 use super::store::{MessageEffect, Reaction, Receipt};
 use crate::color_mix::mix;
 use crate::ideas::picture::{circle, line, linear, opacity, rgb, rgba, rounded, solid};
@@ -25,7 +24,7 @@ use crate::ideas::text_block::{Letter, TextBlock, TextLook};
 pub const MARGIN: f32 = 140.0;
 pub const PICTURE: (f32, f32) = (240.0, 160.0);
 /// Three dots: how long each takes its turn.
-pub const DOTS: (usize, f64, Curve) = (3, 0.34, EASE_IN_OUT);
+pub const DOTS: (usize, f64, UnitCurve) = (3, 0.34, UnitCurve::EaseInOut);
 const RADIUS: f32 = 17.0;
 const WHITE: Color4f = rgb(1.0, 1.0, 1.0);
 /// `Color.pink`.
@@ -116,7 +115,7 @@ pub enum Body {
         /// The text, and how much of it has taken the place of the dots.
         text: Option<(Rc<Words>, f32)>,
         /// `None` stands still.
-        dots: Option<Phase>,
+        dots: Option<AnimatedPhase>,
         letters: Option<(MessageEffect, f64)>,
         ink: Option<Ink>,
     },
@@ -212,13 +211,9 @@ pub fn draw_symbol(
         return points;
     };
     // On whole pixels the picture is as sharp as the system draws it.
-    let snap = |middle: f32, side: f32| {
-        ((middle - side / 2.0) * backing).round() / backing + side / 2.0
-    };
-    let middle = (
-        snap(center.x, symbol.width),
-        snap(center.y, symbol.height),
-    );
+    let snap =
+        |middle: f32, side: f32| ((middle - side / 2.0) * backing).round() / backing + side / 2.0;
+    let middle = (snap(center.x, symbol.width), snap(center.y, symbol.height));
     symbol.draw(canvas, middle, rgba(color));
     symbol.width
 }
@@ -454,7 +449,7 @@ impl RowPainter {
 pub const REPLAY: (f32, f32) = (53.0, 13.0);
 
 /// Three dots of 8 points, 5 apart, around `middle`.
-fn draw_dots(canvas: &Canvas, middle: Point, phase: Option<Phase>, color: Color4f) {
+fn draw_dots(canvas: &Canvas, middle: Point, phase: Option<AnimatedPhase>, color: Color4f) {
     for index in 0..3 {
         let of = |active: f64, resting: f64| {
             phase.map_or(resting, |phase| {

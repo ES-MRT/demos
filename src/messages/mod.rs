@@ -6,20 +6,18 @@ use std::rc::Rc;
 use bk::animation::use_reduced_motion;
 use bk::glass_container::GlassContainer;
 use bk::prelude::*;
+use bk::transition::use_content_transition;
 use skia_safe::Rect as SkRect;
 use torin::prelude::{Area, Content, Position};
 
 mod bubble;
 mod composer;
 mod conversation;
-mod keyframes;
 mod landscape;
 mod motion;
 #[cfg(test)]
 mod page_tests;
-mod phases;
 mod reactions;
-mod replaced;
 mod screen_effects;
 mod store;
 mod zoom;
@@ -31,7 +29,6 @@ use crate::pages::avatar::Avatar;
 use crate::pages::split_views::is_escape;
 use composer::Composer;
 use conversation::ConversationView;
-use replaced::use_replaced;
 use screen_effects::ScreenEffect;
 use store::{Conversation, Director, INTERRUPTION, MessageEffect, Store};
 use zoom::{Place, Zoom, use_zoom};
@@ -352,7 +349,7 @@ impl Component for ConversationRow {
             .foreground_style(secondary())
             .line_limit(2)
             .text_overflow(TextOverflow::Ellipsis);
-        let badges = use_replaced((talk.unread > 0).then_some(talk.unread));
+        let badges = use_content_transition((talk.unread > 0).then_some(talk.unread));
         let badge = badges.last().map(|(count, share)| {
             rect()
                 .min_width(Size::px(17.0))

@@ -415,7 +415,12 @@ fn toolbar_button(title: impl Into<Cow<'static, str>>, symbol: &'static str) -> 
         false => palette.tertiary_label,
     };
     Button::new(title)
-        .label(move || Image::system(Symbol::Named(symbol)).font_size(15.0).color(ink).cap_centered())
+        .label(move || {
+            Image::system(Symbol::Named(symbol))
+                .font_size(15.0)
+                .color(ink)
+                .cap_centered()
+        })
         .width(Size::px(TOOLBAR_BUTTON))
         .style(|style| ButtonStyle {
             padding_x: 0.0,

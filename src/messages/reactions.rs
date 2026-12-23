@@ -1,13 +1,15 @@
 //! Six reactions on glass that pop up one after the other.
 
-use bk::animation::{Spring, use_reduced_motion};
+use bk::animation::{
+    Keyframe, KeyframeTimeline, KeyframeTrack, Spring, UnitCurve, use_keyframe_animator,
+    use_reduced_motion,
+};
 use bk::menu::{MenuIcon, MenuItem};
 use bk::prelude::*;
 use skia_safe::{Color4f, EncodedImageFormat};
 use torin::prelude::{Direction, Position};
 
 use super::bubble::{PINK, draw_symbol, on_glass};
-use super::keyframes::{Keyframe, LINEAR, Timeline, Track, use_keyframes};
 use super::motion;
 use super::store::{Director, Reaction};
 use crate::ideas::picture::picture;
@@ -94,13 +96,13 @@ impl Component for ReactionButton {
         use_side_effect(move || is_shown.set_if_modified(true));
         let mut is_hovered = use_state(|| false);
         let shown = usize::from(*is_shown.read());
-        let [share] = use_keyframes(shown, [shown as f64], || {
+        let [share] = use_keyframe_animator([shown as f64], shown, || {
             // `MessageMotion.pop.delay(delay)`.
             let pop = Spring::new(0.38, 0.45);
-            Timeline([Track::new(
+            KeyframeTimeline::new([KeyframeTrack::new(
                 0.0,
                 [
-                    Keyframe::Linear(0.0, delay, LINEAR),
+                    Keyframe::Linear(0.0, delay, UnitCurve::Linear),
                     Keyframe::Spring(1.0, 0.9, pop),
                 ],
             )])

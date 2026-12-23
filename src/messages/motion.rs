@@ -1,12 +1,13 @@
 //! The curves of the Messages window and the paths that depend on nothing but time.
 
-use bk::animation::Spring;
+use bk::animation::{
+    Keyframe::*,
+    KeyframeTimeline, KeyframeTrack, Spring as Bounce,
+    UnitCurve::{self, EaseIn, EaseInOut},
+};
 use bk::prelude::Animation;
 use skia_safe::Color4f;
 
-use super::keyframes::{
-    EASE_IN, EASE_IN_OUT, EASE_OUT, Keyframe::*, LINEAR, Timeline, Track, along,
-};
 use super::store::MessageEffect;
 use crate::ideas::picture::rgb;
 
@@ -30,7 +31,7 @@ pub const SETTLE: Animation = spring(300, 0.0);
 pub const SNAPPY: Animation = spring(200, 0.15);
 
 fn ease_out(share: f32) -> f32 {
-    along(EASE_OUT, f64::from(share)) as f32
+    UnitCurve::EaseOut.value(share)
 }
 
 /// `.easeOut(duration:)`.
@@ -45,35 +46,35 @@ pub const fn easing_out(duration_ms: u64) -> Animation {
 pub const REST: [f64; 3] = [1.0, 0.0, 1.0];
 
 /// The keyframes of the bubble that carries an effect.
-pub fn keyframes(effect: Option<MessageEffect>, is_mine: bool) -> Timeline<3> {
+pub fn keyframes(effect: Option<MessageEffect>, is_mine: bool) -> KeyframeTimeline<3> {
     let side = if is_mine { 1.0 } else { -1.0 };
     let [scale, degrees, opacity] = match effect {
         Some(MessageEffect::Slam) => [
             vec![
                 Move(3.2),
-                Linear(0.94, 0.24, EASE_IN),
-                Spring(1.0, 0.5, Spring::new(0.3, 0.4)),
+                Linear(0.94, 0.24, EaseIn),
+                Spring(1.0, 0.5, Bounce::new(0.3, 0.4)),
             ],
             vec![
                 Move(-9.0 * side),
-                Linear(2.0 * side, 0.24, EASE_IN),
-                Spring(0.0, 0.5, Spring::new(0.3, 0.5)),
+                Linear(2.0 * side, 0.24, EaseIn),
+                Spring(0.0, 0.5, Bounce::new(0.3, 0.5)),
             ],
-            vec![Move(0.0), Linear(1.0, 0.18, LINEAR)],
+            vec![Move(0.0), Linear(1.0, 0.18, UnitCurve::Linear)],
         ],
         Some(MessageEffect::Loud) => {
-            let mut turns = vec![Linear(0.0, 0.42, LINEAR)];
+            let mut turns = vec![Linear(0.0, 0.42, UnitCurve::Linear)];
             turns.extend((0..6).map(|turn| {
                 let to = if turn % 2 == 0 { 2.5 } else { -2.5 };
-                Linear(to, 0.08, LINEAR)
+                Linear(to, 0.08, UnitCurve::Linear)
             }));
-            turns.push(Linear(0.0, 0.06, LINEAR));
+            turns.push(Linear(0.0, 0.06, UnitCurve::Linear));
             [
                 vec![
                     Move(0.4),
-                    Spring(1.9, 0.42, Spring::new(0.4, 0.35)),
-                    Linear(1.9, 0.5, LINEAR),
-                    Spring(1.0, 0.6, Spring::new(0.45, 0.2)),
+                    Spring(1.9, 0.42, Bounce::new(0.4, 0.35)),
+                    Linear(1.9, 0.5, UnitCurve::Linear),
+                    Spring(1.0, 0.6, Bounce::new(0.45, 0.2)),
                 ],
                 turns,
                 vec![],
@@ -82,31 +83,31 @@ pub fn keyframes(effect: Option<MessageEffect>, is_mine: bool) -> Timeline<3> {
         Some(MessageEffect::Gentle) => [
             vec![
                 Move(0.45),
-                Linear(0.5, 0.7, EASE_IN_OUT),
-                Linear(1.0, 1.1, EASE_IN_OUT),
+                Linear(0.5, 0.7, EaseInOut),
+                Linear(1.0, 1.1, EaseInOut),
             ],
             vec![],
-            vec![Move(0.2), Linear(1.0, 0.9, EASE_IN_OUT)],
+            vec![Move(0.2), Linear(1.0, 0.9, EaseInOut)],
         ],
         _ => [vec![], vec![], vec![]],
     };
-    Timeline([
-        Track::new(REST[0], scale),
-        Track::new(REST[1], degrees),
-        Track::new(REST[2], opacity),
+    KeyframeTimeline::new([
+        KeyframeTrack::new(REST[0], scale),
+        KeyframeTrack::new(REST[1], degrees),
+        KeyframeTrack::new(REST[2], opacity),
     ])
 }
 
 /// How far down a bubble is that a slam pushes away, `distance` bubbles from it.
-pub fn recoil(distance: usize) -> Timeline<1> {
+pub fn recoil(distance: usize) -> KeyframeTimeline<1> {
     let distance = distance as f64;
     let strength = 16.0 / (1.0 + distance * 0.35);
-    Timeline([Track::new(
+    KeyframeTimeline::new([KeyframeTrack::new(
         0.0,
         [
-            Linear(0.0, 0.22 + distance * 0.025, LINEAR),
-            Linear(-strength, 0.09, EASE_OUT),
-            Spring(0.0, 0.7, Spring::new(0.4, 0.45)),
+            Linear(0.0, 0.22 + distance * 0.025, UnitCurve::Linear),
+            Linear(-strength, 0.09, UnitCurve::EaseOut),
+            Spring(0.0, 0.7, Bounce::new(0.4, 0.45)),
         ],
     )])
 }

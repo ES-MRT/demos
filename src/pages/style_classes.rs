@@ -346,7 +346,8 @@ impl Component for ButtonShapes {
                     .spacing(6.0)
                     .help("Shape::Circle")
                     .child(circle(
-                        Button::new("Add").label(|| Image::system(Symbol::Named("plus")).cap_centered()),
+                        Button::new("Add")
+                            .label(|| Image::system(Symbol::Named("plus")).cap_centered()),
                     ))
                     .child(circle(Button::new("A"))),
             )
@@ -381,7 +382,11 @@ impl Component for GlassButton {
         let ink = media_ink();
         dark_glass(12.0).child(
             Button::new(self.0)
-                .label(move || Image::system(Symbol::Named(symbol)).color(ink).cap_centered())
+                .label(move || {
+                    Image::system(Symbol::Named(symbol))
+                        .color(ink)
+                        .cap_centered()
+                })
                 .style(|style| ButtonStyle {
                     height: 24.0,
                     padding_x: 0.0,
@@ -717,7 +722,11 @@ impl Component for LinkedColumns {
         let ink = Palette::current().secondary_label;
         let icon = |title: &'static str, symbol: &'static str| {
             Button::new(title)
-                .label(move || Image::system(Symbol::Named(symbol)).color(ink).cap_centered())
+                .label(move || {
+                    Image::system(Symbol::Named(symbol))
+                        .color(ink)
+                        .cap_centered()
+                })
                 .width(Size::px(36.0))
                 .style(|style| ButtonStyle {
                     height: 28.0,
@@ -1135,7 +1144,11 @@ impl Component for RoundCheck {
             false => ("circle", Palette::current().secondary_label),
         };
         Button::new(self.0)
-            .label(move || Image::system(Symbol::Named(symbol)).font_size(22.0).color(ink))
+            .label(move || {
+                Image::system(Symbol::Named(symbol))
+                    .font_size(22.0)
+                    .color(ink)
+            })
             .style(|style| ButtonStyle {
                 height: 26.0,
                 shape: Shape::Capsule,
@@ -1207,7 +1220,11 @@ impl Component for AccessoryButton {
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             .child(
                 Button::new(self.title)
-                    .label(move || Image::system(Symbol::Named(symbol)).color(ink).cap_centered())
+                    .label(move || {
+                        Image::system(Symbol::Named(symbol))
+                            .color(ink)
+                            .cap_centered()
+                    })
                     .style(|style| ButtonStyle {
                         height: 21.0,
                         padding_x: 12.0,
@@ -1292,7 +1309,11 @@ impl Component for MediaControls {
         let ink = media_ink();
         let button = |title: &'static str, symbol: &'static str| {
             Button::new(title)
-                .label(move || Image::system(Symbol::Named(symbol)).color(ink).cap_centered())
+                .label(move || {
+                    Image::system(Symbol::Named(symbol))
+                        .color(ink)
+                        .cap_centered()
+                })
                 .style(|style| ButtonStyle {
                     height: 21.0,
                     padding_x: 12.0,
@@ -1460,7 +1481,10 @@ fn window_row(title: &'static str, action: impl Into<Callback<(), ()>>) -> Eleme
         .content(Content::Flex)
         .cross_align(Alignment::Center)
         .child(Text::new(title).width(Size::flex(1.0)))
-        .child(Image::system(Symbol::Named("chevron.forward")).color(Palette::current().tertiary_label));
+        .child(
+            Image::system(Symbol::Named("chevron.forward"))
+                .color(Palette::current().tertiary_label),
+        );
     Highlight::row(title, row.into_element(), action).into_element()
 }
 

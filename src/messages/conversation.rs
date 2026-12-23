@@ -4,19 +4,17 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use bk::animation::use_reduced_motion;
+use bk::animation::{use_keyframe_animator, use_phase_animator, use_reduced_motion};
 use bk::app::use_animation_timeline;
 use bk::canvas::{Canvas as CanvasView, CanvasContext};
 use bk::prelude::*;
+use bk::transition::use_content_transition;
 use skia_safe::Rect as SkRect;
 use torin::prelude::Position;
 
 use super::bubble::{Body, DOTS, Ink, Look, MARGIN, PICTURE, REPLAY, RowPainter, words};
-use super::keyframes::use_keyframes;
 use super::motion::{self, REST};
-use super::phases::use_phases;
 use super::reactions::ReactionPicker;
-use super::replaced::use_replaced;
 use super::store::{Content, Conversation, Director, Message, MessageEffect, Reaction, Receipt};
 use super::zoom::Place;
 
@@ -284,20 +282,16 @@ impl Component for Row {
             use_animated_opacity(as_share(has_replay), Animation::None),
         );
         let receipt_top = follow(placed.receipt);
-        let receipts = use_replaced(self.receipt);
-        let badges = use_replaced(message.reaction);
+        let receipts = use_content_transition(self.receipt);
+        let badges = use_content_transition(message.reaction);
         let written = follow(as_share(!message.is_typing()));
 
         let plays = if is_still { 0 } else { message.plays };
         let effect = message.effect;
-        let pose = use_keyframes(plays, REST, || motion::keyframes(effect, is_mine));
+        let pose = use_keyframe_animator(REST, plays, || motion::keyframes(effect, is_mine));
         let distance = self.distance;
-        let slams = if is_still || distance == 0 {
-            0
-        } else {
-            self.slams
-        };
-        let [push] = use_keyframes(slams, [0.0], || motion::recoil(distance));
+        let slams = if distance == 0 { 0 } else { self.slams };
+        let [push] = use_keyframe_animator([0.0], slams, || motion::recoil(distance));
 
         let started = use_hook(|| Rc::new(Cell::new((plays, None::<Instant>))));
         if started.get().0 != plays {
@@ -315,12 +309,7 @@ impl Component for Row {
             revealed,
             time: ink_time(),
         });
-        let dots = use_phases(
-            (message.is_typing() || written < 1.0) && !is_still,
-            DOTS.0,
-            DOTS.1,
-            DOTS.2,
-        );
+        let dots = use_phase_animator(message.is_typing() || written < 1.0, DOTS.0, DOTS.1, DOTS.2);
         // As in Swift, the dust also glitters under Reduce Motion.
         use_animation_timeline(letters.is_some() || (is_inked && revealed < 1.0));
 
