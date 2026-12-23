@@ -1,13 +1,14 @@
+use objc2::MainThreadMarker;
 use objc2_app_kit::{
-    NSFontWeight, NSFontWeightBlack, NSFontWeightBold, NSFontWeightHeavy, NSFontWeightLight,
-    NSFontWeightMedium, NSFontWeightRegular, NSFontWeightSemibold, NSFontWeightThin,
-    NSFontWeightUltraLight, NSGraphicsContext, NSImage, NSImageSymbolConfiguration,
-    NSImageSymbolScale,
+    NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSFontWeight,
+    NSFontWeightBlack, NSFontWeightBold, NSFontWeightHeavy, NSFontWeightLight, NSFontWeightMedium,
+    NSFontWeightRegular, NSFontWeightSemibold, NSFontWeightThin, NSFontWeightUltraLight,
+    NSGraphicsContext, NSImage, NSImageSymbolConfiguration, NSImageSymbolScale,
 };
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGImageAlphaInfo, kCGColorSpaceSRGB,
 };
-use objc2_foundation::{NSPoint, NSRect, NSString};
+use objc2_foundation::{NSArray, NSPoint, NSRect, NSString};
 
 use bk::prelude::{ImageScale, SymbolWeight};
 
@@ -36,6 +37,18 @@ fn symbol_scale(scale: ImageScale) -> NSImageSymbolScale {
         ImageScale::Medium => NSImageSymbolScale::Medium,
         ImageScale::Large => NSImageSymbolScale::Large,
     }
+}
+
+/// Whether the app is dark, which turns an `.inverse` symbol inside out.
+pub(super) fn is_dark() -> bool {
+    // SAFETY: AppKit's own constants.
+    let (light, dark) = unsafe { (NSAppearanceNameAqua, NSAppearanceNameDarkAqua) };
+    MainThreadMarker::new().is_some_and(|main_thread| {
+        NSApplication::sharedApplication(main_thread)
+            .effectiveAppearance()
+            .bestMatchFromAppearancesWithNames(&NSArray::from_slice(&[light, dark]))
+            .is_some_and(|name| &*name == dark)
+    })
 }
 
 /// The coverage of the SF symbol `name` on whole device pixels at `backing`, its frame centred.
@@ -78,6 +91,18 @@ pub(super) fn rasterize(
         )
     }?;
     CGContext::scale_ctm(Some(&context), backing, backing);
+    // The app may have another look than the system.
+    if let Some(main_thread) = MainThreadMarker::new() {
+        let appearance = NSApplication::sharedApplication(main_thread).effectiveAppearance();
+        // SAFETY: on the main thread, and AppKit sets its own before it draws.
+        #[expect(
+            deprecated,
+            reason = "its replacement needs a block, another dependency"
+        )]
+        unsafe {
+            NSAppearance::setCurrentAppearance(Some(&appearance));
+        }
+    }
     let previous = NSGraphicsContext::currentContext();
     NSGraphicsContext::setCurrentContext(Some(
         &NSGraphicsContext::graphicsContextWithCGContext_flipped(&context, false),

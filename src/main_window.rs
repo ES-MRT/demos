@@ -268,7 +268,7 @@ impl Component for Row {
 
 /// The toolbar's own button hides once the sidebar takes it, as in SwiftUI's split view.
 #[derive(PartialEq)]
-struct SidebarToggle;
+pub struct SidebarToggle;
 
 impl Component for SidebarToggle {
     fn render(&self) -> impl IntoElement {

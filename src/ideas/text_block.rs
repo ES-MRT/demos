@@ -6,7 +6,9 @@ use skia_safe::font_style::{Slant, Weight, Width};
 use skia_safe::textlayout::{
     FontCollection, Paragraph, ParagraphBuilder, ParagraphStyle, TextStyle, TypefaceFontProvider,
 };
-use skia_safe::{Canvas, Color4f, FontArguments, FontMgr, FontStyle, FourByteTag, Point, Typeface};
+use skia_safe::{
+    Canvas, Color4f, Font, FontArguments, FontMgr, FontStyle, FourByteTag, GlyphId, Point, Typeface,
+};
 
 use super::picture::solid;
 
@@ -118,7 +120,33 @@ impl TextLook {
     }
 }
 
+/// One letter of a [`TextBlock`] and its place from the block's top left corner.
+pub struct Letter {
+    pub font: Font,
+    pub glyph: GlyphId,
+    pub at: Point,
+}
+
 impl TextBlock {
+    /// The letters in reading order, to draw each on its own.
+    pub fn letters(&mut self) -> Vec<Letter> {
+        let top = self.ascent - self.paragraph.alphabetic_baseline();
+        let mut letters = Vec::new();
+        let left = -self.tracking / 2.0;
+        self.paragraph.visit(|_, run| {
+            let Some(run) = run else { return };
+            let origin = run.origin() + Point::new(left, top);
+            letters.extend(
+                (run.glyphs().iter().zip(run.positions())).map(|(glyph, at)| Letter {
+                    font: run.font().clone(),
+                    glyph: *glyph,
+                    at: origin + *at,
+                }),
+            );
+        });
+        letters
+    }
+
     pub fn draw(&self, canvas: &Canvas, at: impl Into<Point>) {
         let at = at.into();
         // Skia puts half of the tracking before a letter, SwiftUI all of it behind.
