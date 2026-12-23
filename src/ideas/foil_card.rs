@@ -1,9 +1,9 @@
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use bk::prelude::*;
 
 use super::foil_card_scene::{FINISHES, FoilCardScene};
 use super::hand::{Hand, arrow, is_space, use_hand};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 
@@ -47,7 +47,7 @@ pub struct FoilCardPage;
 
 impl Component for FoilCardPage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(FoilCardScene::new);
+        let scene = use_drawing(FoilCardScene::new);
         let finish = use_state(|| 0usize);
         let mut is_flipped = use_state(|| false);
         let mut width = use_state(|| f32::MAX);
@@ -94,7 +94,7 @@ impl Component for FoilCardPage {
             .on_sized(move |event: Event<SizedEventData>| {
                 width.set_if_modified(event.area.width());
             })
-            .child(Stage::new(scene.clone()));
+            .child(AnimatedCanvas::new(scene.clone()));
         let stage = use_hand(stage, move |hand| match hand {
             Hand::Hovers(place) => scene.borrow_mut().point_at(place),
             Hand::Drags { now, .. } => {

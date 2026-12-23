@@ -1,9 +1,9 @@
+use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, use_drawing};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
-use bk::canvas::{Canvas, CanvasContext};
 use bk::menu::{MenuIcon, MenuItem};
 use bk::platform::Timers;
 use bk::prelude::*;
@@ -13,7 +13,6 @@ use torin::prelude::{Gaps, Position};
 use super::dust_bubble::{Bubble, Look, MESSAGES, RADIUS, bubble};
 use super::dust_scene::DustScene;
 use super::picture::{linear, rgb};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 
@@ -301,7 +300,7 @@ impl Component for DustPage {
             reduce_motion: use_reduced_motion(),
             scroller: use_scroll_controller(),
             timers: use_hook(Timers::get),
-            scene: use_scene(DustScene::default),
+            scene: use_drawing(DustScene::default),
             now: use_hook(|| {
                 Rc::new(Now {
                     bubbles: RefCell::default(),
@@ -429,7 +428,7 @@ impl Component for DustPage {
                     // Over the rows, which are more views deep.
                     .layer(Layer::Relative(20))
                     .interactive(false)
-                    .child(Stage::new(chat.scene.clone()).paused(!*chat.has_dust.read())),
+                    .child(AnimatedCanvas::new(chat.scene.clone()).paused(!*chat.has_dust.read())),
             )
             .child(
                 // Only for screen readers.

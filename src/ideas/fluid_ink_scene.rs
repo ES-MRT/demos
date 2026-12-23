@@ -1,16 +1,15 @@
 //! Ink in water: a velocity field that is kept free of sources and sinks, and a pigment field that it carries.
 //! Lengths are in stage heights, so the flow looks the same at every size and resolution.
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, Texture};
 use std::f32::consts::TAU;
 use std::hash::{BuildHasher, Hasher, RandomState};
 
-use bk::canvas::CanvasContext;
 use skia_safe::{
     BlendMode, Canvas as SkCanvas, Color, ColorType, FilterMode, Paint, Point, TileMode,
     image_filters,
 };
-
-use crate::gpu::{Drawing, Program, Texture};
 
 /// A brush mark along a line: it drags the water towards `velocity` and leaves pigment.
 struct Splat {
@@ -42,16 +41,16 @@ pub struct FluidInkScene {
 }
 
 struct Programs {
-    resize: Program,
-    splat: Program,
-    find_curl: Program,
-    confine: Program,
-    find_divergence: Program,
-    relax: Program,
-    project: Program,
-    advect: Program,
-    paper: Program,
-    glow: Program,
+    resize: ShaderFunction,
+    splat: ShaderFunction,
+    find_curl: ShaderFunction,
+    confine: ShaderFunction,
+    find_divergence: ShaderFunction,
+    relax: ShaderFunction,
+    project: ShaderFunction,
+    advect: ShaderFunction,
+    paper: ShaderFunction,
+    glow: ShaderFunction,
 }
 
 struct Fields {
@@ -356,7 +355,7 @@ fn size(texture: &Texture) -> [f32; 2] {
 
 /// Writes `target` from `sources`.
 fn run(
-    program: &Program,
+    program: &ShaderFunction,
     uniforms: &[(&str, &[f32])],
     sources: &mut [&mut Texture],
     target: &mut Texture,
@@ -369,7 +368,7 @@ fn run(
 
 /// Writes `field` from itself and `others`.
 fn update(
-    program: &Program,
+    program: &ShaderFunction,
     uniforms: &[(&str, &[f32])],
     field: &mut Texture,
     others: &mut [&mut Texture],
@@ -382,16 +381,16 @@ fn update(
 
 impl Programs {
     fn new() -> Result<Self, String> {
-        let picture = |source| Program::new(&format!("{PICTURE}{source}"));
+        let picture = |source| ShaderFunction::new(&format!("{PICTURE}{source}"));
         Ok(Self {
-            resize: Program::new(RESIZE)?,
-            splat: Program::new(SPLAT)?,
-            find_curl: Program::new(FIND_CURL)?,
-            confine: Program::new(CONFINE)?,
-            find_divergence: Program::new(FIND_DIVERGENCE)?,
-            relax: Program::new(RELAX)?,
-            project: Program::new(PROJECT)?,
-            advect: Program::new(ADVECT)?,
+            resize: ShaderFunction::new(RESIZE)?,
+            splat: ShaderFunction::new(SPLAT)?,
+            find_curl: ShaderFunction::new(FIND_CURL)?,
+            confine: ShaderFunction::new(CONFINE)?,
+            find_divergence: ShaderFunction::new(FIND_DIVERGENCE)?,
+            relax: ShaderFunction::new(RELAX)?,
+            project: ShaderFunction::new(PROJECT)?,
+            advect: ShaderFunction::new(ADVECT)?,
             paper: picture(PAPER)?,
             glow: picture(GLOW)?,
         })

@@ -1,14 +1,13 @@
 //! A headline whose letters swell, flee or follow, in rows that always fill the poster.
 
+use bk::canvas::{CanvasContext, Drawing};
 use std::f32::consts::TAU;
 
-use bk::canvas::CanvasContext;
 use skia_safe::{
     Color4f, FontHinting, Matrix, Paint, Path, PathFillType, PathVerb, Point, Rect, Vector,
 };
 
 use crate::color_mix::mix;
-use crate::gpu::Drawing;
 use crate::system_type::{Face, Glyphs, SystemFont};
 
 /// The corners sit where the system font's axes bend, so mixing them is close to the font's own result.

@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -8,7 +9,6 @@ use bk::prelude::*;
 use skia_safe::Point;
 
 use super::fluid_ink_scene::FluidInkScene;
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
@@ -68,7 +68,7 @@ pub struct FluidInkPage;
 
 impl Component for FluidInkPage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(FluidInkScene::new);
+        let scene = use_drawing(FluidInkScene::new);
         let palette = use_state(|| 0usize);
         let swirl = use_state(|| 0.5f32);
         let mut is_paused = use_state(|| false);
@@ -163,7 +163,7 @@ impl Component for FluidInkPage {
                     action.call(());
                 }
             })
-            .child(Stage::new(scene).paused(is_still));
+            .child(AnimatedCanvas::new(scene).paused(is_still));
 
         let (play, play_symbol) = match *is_paused.read() {
             true => ("Play", "play.fill"),

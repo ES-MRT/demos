@@ -1,12 +1,12 @@
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::ShaderFunction;
 use std::f64::consts::PI;
 use std::ops::RangeInclusive;
 
-use bk::canvas::CanvasContext;
 use skia_safe::{Image, Matrix, Paint, Rect, Shader};
 
 use super::picture::{Spring, Sprung, levels, picture, unit_sampler};
 use super::sticker_art::{NAMES, SIDE, sticker};
-use crate::gpu::{Drawing, Program};
 
 /// A place or a direction. The kit has no vector with arithmetic, and `Point` of Skia is only 32 bit.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -234,8 +234,8 @@ pub struct StickerPeelScene {
     has_missed: bool,
     time: f64,
     view: Vec2,
-    lid: Option<Program>,
-    vinyl: Option<Program>,
+    lid: Option<ShaderFunction>,
+    vinyl: Option<ShaderFunction>,
     /// Every picture and its smaller copies, as children of the shader.
     pictures: Vec<Vec<Shader>>,
     silhouettes: Vec<Silhouette>,
@@ -246,7 +246,7 @@ pub struct StickerPeelScene {
 impl StickerPeelScene {
     pub fn new() -> Self {
         let program = |source: &str| {
-            Program::new(source)
+            ShaderFunction::new(source)
                 .inspect_err(|error| eprintln!("the stickers do not compile: {error}"))
                 .ok()
         };

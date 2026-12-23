@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -9,7 +10,6 @@ use torin::prelude::{Content, Position};
 
 use super::fluid_ink::titled_button;
 use super::text_flow_scene::{HEADLINE, HYPHEN_PLACE, PARAGRAPHS, QUOTE, TextFlowScene, paper};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
@@ -55,7 +55,7 @@ pub struct TextFlowPage;
 
 impl Component for TextFlowPage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(TextFlowScene::new);
+        let scene = use_drawing(TextFlowScene::new);
         let mut is_paused = use_state(|| false);
         let grabbed = use_state(|| None::<usize>);
         let mut is_over_lamp = use_state(|| false);
@@ -130,7 +130,7 @@ impl Component for TextFlowPage {
             })
             .a11y_role(AccessibilityRole::Article)
             .a11y_alt(HEADLINE)
-            .child(Stage::new(scene.clone()).paused(is_still && grabbed.read().is_none()))
+            .child(AnimatedCanvas::new(scene.clone()).paused(is_still && grabbed.read().is_none()))
             .child(StoryForScreenReaders);
 
         let scattered = scene.clone();

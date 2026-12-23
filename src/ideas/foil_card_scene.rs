@@ -1,6 +1,7 @@
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::ShaderFunction;
 use std::f32::consts::{PI, TAU};
 
-use bk::canvas::CanvasContext;
 use skia_safe::{
     BlendMode, Canvas, Color4f, FilterMode, Image, Matrix, MipmapMode, Paint, Path, PathBuilder,
     Point, Rect, SamplingOptions, Shader, TileMode,
@@ -10,7 +11,6 @@ use super::picture::{
     Design, Line, Spring, Sprung, capsule, centered, circle, dashed, levels, line, linear, opacity,
     picture, radial, rgb, rounded, solid, unit_sampler,
 };
-use crate::gpu::{Drawing, Program};
 
 /// The names in the order of the numbers the shader gets.
 pub const FINISHES: [&str; 5] = ["Rainbow", "Etched", "Glitter", "Sunburst", "Ice"];
@@ -30,14 +30,14 @@ pub struct FoilCardScene {
     yaw: Sprung,
     flip: Sprung,
     size: (f64, f64),
-    program: Option<Program>,
+    program: Option<ShaderFunction>,
     /// The printed layers from the deepest to the nearest, the back, and a small copy of the bird for its shadow.
     art: Vec<Shader>,
 }
 
 impl FoilCardScene {
     pub fn new() -> Self {
-        let program = Program::new(SHADER)
+        let program = ShaderFunction::new(SHADER)
             .inspect_err(|error| eprintln!("the foil does not compile: {error}"))
             .ok();
         Self {

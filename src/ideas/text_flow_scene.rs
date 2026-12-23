@@ -1,17 +1,16 @@
 //! A page set anew for every frame: text shaped once, lines fitted around lamps that drift.
 
+use bk::canvas::{CanvasContext, Drawing};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::ops::Range;
 use std::time::Instant;
 
-use bk::canvas::CanvasContext;
 use skia_safe::gradient::{Colors, Gradient, Interpolation, interpolation::InPremul, shaders};
 use skia_safe::{
     Canvas as SkCanvas, ClipOp, Color4f, GlyphId, Paint, Point, Rect, TileMode, Vector,
 };
 
 use crate::color_mix::mix;
-use crate::gpu::Drawing;
 use crate::system_type::{Face, Glyphs, SystemFont};
 
 /// Where a word of the story may break.

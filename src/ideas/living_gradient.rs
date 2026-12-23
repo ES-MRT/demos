@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
@@ -6,7 +7,6 @@ use bk::prelude::*;
 
 use super::hand::{Hand, arrow, use_hand};
 use super::living_gradient_scene::{Lean, LivingGradientScene, PALETTES};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::swatch_picker::SwatchPicker;
@@ -51,7 +51,7 @@ pub struct LivingGradientPage;
 
 impl Component for LivingGradientPage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(LivingGradientScene::new);
+        let scene = use_drawing(LivingGradientScene::new);
         let palette = use_state(|| 0usize);
         let lean = use_state(|| 0usize);
         let grain = use_state(|| 0.35f32);
@@ -108,7 +108,7 @@ impl Component for LivingGradientPage {
                     }
                 }
             })
-            .child(Stage::new(scene.clone()).paused(reduce_motion && is_still));
+            .child(AnimatedCanvas::new(scene.clone()).paused(reduce_motion && is_still));
         let stage = use_hand(stage, move |hand| {
             let mut stir = stir;
             match hand {

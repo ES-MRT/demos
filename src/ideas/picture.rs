@@ -1,6 +1,7 @@
 //! What the card and the stickers share: drawing with SwiftUI's shapes, fonts and gradients, pictures made of it, and
 //! numbers on SwiftUI's springs.
 
+use bk::shader::sampler;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -15,8 +16,6 @@ use skia_safe::{
     Canvas, Color4f, FilterMode, FontArguments, FontMgr, FontStyle, FourByteTag, Image, Matrix,
     Paint, Path, PathBuilder, Point, Rect, SamplingOptions, Shader, TileMode, paint, surfaces,
 };
-
-use crate::gpu::raw_sampler;
 
 /// An sRGB colour from 0 to 1.
 pub const fn rgb(red: f32, green: f32, blue: f32) -> Color4f {
@@ -366,7 +365,7 @@ pub fn levels(image: Image, count: usize) -> Vec<Image> {
 /// A picture as a child of a program that reads it from (0, 0) to (1, 1), clear outside.
 pub fn unit_sampler(image: &Image) -> Option<Shader> {
     let unit = Matrix::scale((1.0 / image.width() as f32, 1.0 / image.height() as f32));
-    raw_sampler(image, FilterMode::Linear, TileMode::Decal, Some(&unit))
+    sampler(image, FilterMode::Linear, TileMode::Decal, Some(&unit))
 }
 
 /// SwiftUI's `Spring(duration:bounce:)`, for a bounce of 0 or more.

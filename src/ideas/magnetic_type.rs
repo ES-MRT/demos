@@ -1,9 +1,9 @@
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use bk::prelude::*;
 
 use super::flap_board::field_on_glass;
 use super::magnetic_type_scene::{MagneticTypeScene, Mode, paper};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 use crate::stage_drag::location;
@@ -46,7 +46,7 @@ const LONGEST: usize = 28;
 
 impl Component for MagneticTypePage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(MagneticTypeScene::new);
+        let scene = use_drawing(MagneticTypeScene::new);
         let mut text = use_state(|| "Come Closer".to_owned());
         let mode = use_state(|| 0usize);
         // Asks for one more frame while the clock is stopped, and for a new description.
@@ -118,7 +118,7 @@ impl Component for MagneticTypePage {
                 adjusted.borrow_mut().move_spot(step);
                 *nudges.write() += 1;
             })
-            .child(Stage::new(scene).paused(reduce_motion));
+            .child(AnimatedCanvas::new(scene).paused(reduce_motion));
 
         let [r, g, b] = paper(is_dark);
         let effect = (Mode::ALL.iter()).fold(

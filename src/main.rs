@@ -3,7 +3,6 @@ mod color_mix;
 mod commands;
 mod controls;
 mod debug_info;
-mod gpu;
 mod grouped;
 mod ideas;
 mod launch;

@@ -1,11 +1,10 @@
 //! A small world with a ring and a moon, drawn in one bit.
 
-use bk::canvas::CanvasContext;
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, Texture, sampler};
 use skia_safe::{
     AlphaType, ColorType, Data, FilterMode, Image, ImageInfo, Paint, TileMode, images,
 };
-
-use crate::gpu::{Drawing, Program, Texture, raw_sampler};
 
 /// Angle and tilt of the globe. A push fades into the idle turn.
 #[derive(Clone, Copy)]
@@ -151,7 +150,7 @@ pub struct DitheredGlobeScene {
     pub paper: [f32; 3],
     /// The sky is paper by day and ink by night.
     pub is_day: bool,
-    programs: Option<(Program, Program)>,
+    programs: Option<(ShaderFunction, ShaderFunction)>,
     noise: Option<Image>,
     bits: Option<Texture>,
     moon: f32,
@@ -226,7 +225,7 @@ impl Drawing for DitheredGlobeScene {
             ("is_pinned", &flag(self.is_pinned)),
             ("is_day", &flag(self.is_day)),
         ];
-        let Some(noise) = raw_sampler(noise, FilterMode::Nearest, TileMode::Repeat, None) else {
+        let Some(noise) = sampler(noise, FilterMode::Nearest, TileMode::Repeat, None) else {
             return;
         };
         bits.pass(world.shader(&uniforms, &[noise]));
@@ -245,8 +244,8 @@ impl Drawing for DitheredGlobeScene {
     }
 }
 
-fn programs() -> Result<(Program, Program), String> {
-    Ok((Program::new(WORLD)?, Program::new(INKS)?))
+fn programs() -> Result<(ShaderFunction, ShaderFunction), String> {
+    Ok((ShaderFunction::new(WORLD)?, ShaderFunction::new(INKS)?))
 }
 
 const INKS: &str = "

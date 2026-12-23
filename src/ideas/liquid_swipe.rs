@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -8,7 +9,6 @@ use bk::prelude::*;
 use skia_safe::Point;
 
 use super::liquid_swipe_scene::{LiquidSwipeScene, PLACES, Side, TURN};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 use crate::stage_drag::Press;
@@ -53,7 +53,7 @@ pub struct LiquidSwipePage;
 
 impl Component for LiquidSwipePage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(LiquidSwipeScene::new);
+        let scene = use_drawing(LiquidSwipeScene::new);
         let index = use_state(|| 0usize);
         // With Reduce Motion the stage draws only while a wave is pulled and settles.
         let is_moving = use_state(|| false);
@@ -192,7 +192,7 @@ impl Component for LiquidSwipePage {
                     _ => {}
                 },
             )
-            .child(Stage::new(scene).paused(is_still && !*is_moving.read()));
+            .child(AnimatedCanvas::new(scene).paused(is_still && !*is_moving.read()));
 
         let arrow = |title: &'static str, symbol: &'static str, side: Side| {
             let turn = turn.clone();

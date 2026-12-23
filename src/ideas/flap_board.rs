@@ -1,16 +1,15 @@
+use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
-use bk::canvas::{Canvas, CanvasContext};
 use bk::platform::Timers;
 use bk::prelude::*;
 
 use super::flap_board_clatter::Clatter;
 use super::flap_board_scene::{FlapBoardScene, draw_wall};
 use super::fluid_ink::titled_button;
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 use crate::stage_drag::Press;
@@ -55,7 +54,7 @@ pub struct FlapBoardPage;
 
 impl Component for FlapBoardPage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(FlapBoardScene::new);
+        let scene = use_drawing(FlapBoardScene::new);
         let text = use_state(String::new);
         let mut has_sound = use_state(|| false);
         let mut spoken = use_state(|| scene.borrow().spoken());
@@ -114,7 +113,7 @@ impl Component for FlapBoardPage {
                     next_action.call(());
                 }
             })
-            .child(Stage::new(scene.clone()));
+            .child(AnimatedCanvas::new(scene.clone()));
 
         let is_empty = text.read().trim().is_empty();
         let (submitted, is_on) = (show.clone(), *has_sound.read());

@@ -1,9 +1,10 @@
 //! Full pages that pour over each other: the waves, their springs and the four pages they carry.
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::sampler;
 use std::f64::consts::PI;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use bk::canvas::CanvasContext;
 use bk::prelude::{Symbol, SymbolWeight};
 use skia_safe::{
     AlphaType, Canvas, ClipOp, Color4f, ColorType, FilterMode, Image, ImageInfo, Matrix, Paint,
@@ -12,7 +13,6 @@ use skia_safe::{
 
 use super::picture::{Spring, Sprung, circle, line, linear, opacity, rgb, rgba, solid};
 use super::text_block::TextLook;
-use crate::gpu::{Drawing, raw_sampler};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Side {
@@ -388,7 +388,7 @@ impl LiquidSwipeScene {
             *picture = Some(surface.image_snapshot());
         }
         let mut paint = solid(rgb(0.0, 0.0, 0.0));
-        paint.set_shader(raw_sampler(
+        paint.set_shader(sampler(
             picture.as_ref()?,
             FilterMode::Nearest,
             TileMode::Clamp,

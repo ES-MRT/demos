@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -6,7 +7,6 @@ use bk::prelude::*;
 use skia_safe::Point;
 
 use super::dithered_globe_scene::{DitheredGlobeScene, Pattern};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::Press;
@@ -71,7 +71,7 @@ pub struct DitheredGlobePage;
 
 impl Component for DitheredGlobePage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(DitheredGlobeScene::new);
+        let scene = use_drawing(DitheredGlobeScene::new);
         let pattern = use_state(|| 0usize);
         let pinned_to = use_state(|| 0usize);
         // The steps of the slider start at 0, the cells at 1 point.
@@ -161,7 +161,7 @@ impl Component for DitheredGlobePage {
                     _ => {}
                 },
             )
-            .child(Stage::new(scene));
+            .child(AnimatedCanvas::new(scene));
 
         IdeaPage::new()
             .stage(stage)

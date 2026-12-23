@@ -2,14 +2,13 @@
 //! Lengths are in reaches: 1 is as far as a dot can feel another. The world is a torus: what leaves on the right comes
 //! back on the left.
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::ShaderFunction;
 use std::hash::{BuildHasher, RandomState};
 use std::ops::Range;
 use std::thread;
 
-use bk::canvas::CanvasContext;
 use skia_safe::{BlendMode, Color, Paint, Point, Vertices, vertices::VertexMode};
-
-use crate::gpu::{Drawing, Program};
 
 pub const KINDS: usize = 6;
 
@@ -291,15 +290,15 @@ pub struct ParticleLifeScene {
 }
 
 struct Programs {
-    backdrop: Program,
-    dots: Program,
+    backdrop: ShaderFunction,
+    dots: ShaderFunction,
 }
 
 impl Programs {
     fn new() -> Result<Self, String> {
         Ok(Self {
-            backdrop: Program::new(BACKDROP)?,
-            dots: Program::new(DOTS)?,
+            backdrop: ShaderFunction::new(BACKDROP)?,
+            dots: ShaderFunction::new(DOTS)?,
         })
     }
 }

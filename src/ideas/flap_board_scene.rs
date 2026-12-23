@@ -1,10 +1,11 @@
 //! Drums of flaps that turn one way, what they can say, and one shader that draws them all.
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, sampler};
 use std::ffi::c_void;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use bk::canvas::CanvasContext;
 use skia_safe::gradient::{Colors, Gradient, Interpolation, shaders};
 use skia_safe::{
     AlphaType, BlurStyle, ClipOp, Color, Color4f, ColorType, Data, FilterMode, Image, ImageInfo,
@@ -13,7 +14,6 @@ use skia_safe::{
 };
 
 use super::flap_board_clatter::Clatter;
-use crate::gpu::{Drawing, Program, raw_sampler};
 use crate::system_type::{Face, Glyphs};
 
 /// The flaps of one cell in the order they hang on its drum. A drum turns only one way.
@@ -420,7 +420,7 @@ pub struct FlapBoardScene {
     /// A message somebody typed stays until they ask for the next one.
     is_held: bool,
     place: usize,
-    program: Option<Program>,
+    program: Option<ShaderFunction>,
     letters: Option<Vec<Image>>,
 }
 
@@ -435,7 +435,7 @@ impl FlapBoardScene {
             shown_for: 0.0,
             is_held: false,
             place: 0,
-            program: Program::new(SHADER)
+            program: ShaderFunction::new(SHADER)
                 .inspect_err(|error| eprintln!("the flaps do not compile: {error}"))
                 .ok(),
             letters: letters(),
@@ -537,8 +537,8 @@ impl FlapBoardScene {
         let shrink = (LETTER.width / grid.cell.width).max(LETTER.height / grid.cell.height) / scale;
         let level = shrink.log2().clamp(0.0, (letters.len() - 1) as f32);
         let near = (level as usize).min(letters.len() - 2);
-        let sampler =
-            |level: usize| raw_sampler(&letters[level], FilterMode::Linear, TileMode::Clamp, None);
+        let letters_at =
+            |level: usize| sampler(&letters[level], FilterMode::Linear, TileMode::Clamp, None);
         self.program.as_ref()?.shader(
             &[
                 ("origin", &[grid.frame.left, grid.frame.top]),
@@ -557,9 +557,9 @@ impl FlapBoardScene {
                 ("blend", &[level - near as f32]),
             ],
             &[
-                raw_sampler(&states, FilterMode::Nearest, TileMode::Clamp, None)?,
-                sampler(near)?,
-                sampler(near + 1)?,
+                sampler(&states, FilterMode::Nearest, TileMode::Clamp, None)?,
+                letters_at(near)?,
+                letters_at(near + 1)?,
             ],
         )
     }

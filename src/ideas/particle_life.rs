@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -10,7 +11,6 @@ use torin::prelude::Position;
 
 use super::fluid_ink::titled_button;
 use super::particle_life_scene::{Attractions, KINDS, ParticleLifeScene, Preset};
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
@@ -63,7 +63,7 @@ pub struct ParticleLifePage;
 
 impl Component for ParticleLifePage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(ParticleLifeScene::new);
+        let scene = use_drawing(ParticleLifeScene::new);
         let mut attractions = use_state(|| Preset::Worms.attractions());
         let pointer = use_state(|| 0usize);
         let mut shows_rules = use_state(|| true);
@@ -115,7 +115,7 @@ impl Component for ParticleLifePage {
             })
             .a11y_role(AccessibilityRole::Image)
             .a11y_alt("Coloured dots that chase and avoid each other")
-            .child(Stage::new(scene).paused(*is_paused.read()));
+            .child(AnimatedCanvas::new(scene).paused(*is_paused.read()));
         let transition = match *reduce_motion.read() {
             true => Transition::OPACITY,
             false => Transition::move_edge(Edge::Trailing).combined(Transition::OPACITY),

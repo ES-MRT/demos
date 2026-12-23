@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -7,7 +8,6 @@ use skia_safe::Point;
 use torin::prelude::Position;
 
 use super::light_table_scene::LightTableScene;
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
@@ -66,7 +66,7 @@ pub struct LightTablePage;
 
 impl Component for LightTablePage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(LightTableScene::new);
+        let scene = use_drawing(LightTableScene::new);
         let mut tool = use_state(|| LIGHT);
         let color = use_state(|| 3usize);
         // Diameter of the brush in points.
@@ -193,7 +193,7 @@ impl Component for LightTablePage {
                     dabbed();
                 }
             })
-            .child(Stage::new(scene.clone()))
+            .child(AnimatedCanvas::new(scene.clone()))
             .child(BrushRing { cursor, brush });
 
         let swatches = SwatchPicker::new("Light Color", color)

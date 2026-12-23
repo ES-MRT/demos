@@ -5,7 +5,7 @@ BK-Demo is the Swift demo (`/Volumes/Ext-SSD/Dev/src/swift-demo`) built again fr
 answer the same: same layout to the pixel or two, same texts, colours, timing, controls and gestures.
 
 ## Before writing
-- Read `src/{layout,gpu,page,toasts,launch,main_window}.rs`, then the Swift files of your pages in full.
+- Read `src/{layout,page,toasts,launch,main_window}.rs`, then the Swift files of your pages in full.
 - Kit guide: `barrierkit/.claude/skills/barrierkit-app/SKILL.md`, `docs/barrierkit/*.md`, `crates/bk/examples/*.rs`. The
   source of the kit is the last word: `crates/bk/src`. Freya: `~/.cargo/registry/src/*/freya-core-0.5.4`; Skia:
   `freya-skia-safe-0.104.0` (crate name `skia_safe` here).
@@ -15,11 +15,11 @@ answer the same: same layout to the pixel or two, same texts, colours, timing, c
   written here, in the page's file (or `src/<topic>.rs` when two of your pages need it), clean enough to be moved into
   the kit later: small public API with SwiftUI's name, no page logic inside.
 - `Image::system(Symbol::Named("sf.symbol.name"))` for symbols; `form_page`, `StatusPage`, `run_demo_button` for classic pages;
-  `IdeaPage` + `Stage` + `Drawing` for ideas; `use_toasts()` for toasts.
+  `IdeaPage` + `AnimatedCanvas` + `Drawing` for ideas; `use_toasts()` for toasts.
 - An `IdeaPage` stage: keep the scene with `use_scene`, change it with `scene.borrow_mut()` from event handlers and
-  controls (never hold a borrow over a kit call), draw it with `Stage::new(scene).paused(..)`. A view that renders again
-  makes the stage draw once even when paused. `Drawing::draw` gets `context.{canvas,width,height,scale}` in points.
-  Import `crate::gpu::{Program, Stage, Texture, ...}` by name: a glob clashes with `bk::prelude`.
+  controls (never hold a borrow over a kit call), draw it with `AnimatedCanvas::new(scene).paused(..)`. A view that renders again
+  makes the canvas draw once even when paused. `Drawing::draw` gets `context.{canvas,width,height,scale}` in points.
+  Shaders are in `bk::shader::{ShaderFunction, Texture, sampler}`.
 - Shaders are SkSL (`Program::new`, one `half4 main(float2 p)`): no bitwise ints, no arrays indexed by a variable in
   children, loops need constant bounds (break early inside), no textureSample: `child.eval(pixels)`. `half` is 16 bit:
   use `float` in simulations. A colour returned is premultiplied and is NOT converted: write the sRGB value to see.

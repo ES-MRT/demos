@@ -1,5 +1,6 @@
-use bk::canvas::CanvasContext;
+use bk::canvas::{CanvasContext, Drawing};
 use bk::prelude::{GradientStop, LinearGradient, Rgba};
+use bk::shader::{ShaderFunction, sampler};
 use skia_safe::vertices::{VertexMode, Vertices};
 use skia_safe::{
     AlphaType, BlendMode, Color4f, ColorType, Data, FilterMode, Image, ImageInfo, Matrix, Paint,
@@ -7,7 +8,6 @@ use skia_safe::{
 };
 
 use super::picture::{Design, Line, circle, line, opacity, rgb, solid};
-use crate::gpu::{Drawing, Program, raw_sampler};
 
 const COLUMNS: usize = 5;
 const ROWS: usize = 4;
@@ -371,13 +371,13 @@ pub struct LivingGradientScene {
     title_time: f32,
     clock: f32,
     size: Pair,
-    program: Option<Program>,
+    program: Option<ShaderFunction>,
     film: Option<Image>,
 }
 
 impl LivingGradientScene {
     pub fn new() -> Self {
-        let program = Program::new(PATCHES)
+        let program = ShaderFunction::new(PATCHES)
             .inspect_err(|error| eprintln!("the gradient does not compile: {error}"))
             .ok();
         Self {
@@ -502,7 +502,7 @@ impl LivingGradientScene {
         let size = (COLUMNS as i32, ROWS as i32 * 3);
         let info = ImageInfo::new(size, ColorType::RGBAF32, AlphaType::Unpremul, None);
         let image = images::raster_from_data(&info, Data::new_copy(&bytes), COLUMNS * 16)?;
-        let grid = raw_sampler(&image, FilterMode::Nearest, TileMode::Clamp, None)?;
+        let grid = sampler(&image, FilterMode::Nearest, TileMode::Clamp, None)?;
         self.program.as_ref()?.shader(&[], &[grid])
     }
 
@@ -512,9 +512,10 @@ impl LivingGradientScene {
         let (x, y) = (frame.wrapping_mul(53) % 128, frame.wrapping_mul(97) % 128);
         let mut place = Matrix::translate((x as f32, y as f32));
         place.pre_scale((0.5, 0.5), None);
-        let film = self.film.as_ref().and_then(|film| {
-            raw_sampler(film, FilterMode::Nearest, TileMode::Repeat, Some(&place))
-        });
+        let film = self
+            .film
+            .as_ref()
+            .and_then(|film| sampler(film, FilterMode::Nearest, TileMode::Repeat, Some(&place)));
         let mut paint = Paint::default();
         paint
             .set_shader(film)
@@ -793,7 +794,7 @@ mod tests {
 
     #[test]
     fn the_shader_compiles() {
-        Program::new(PATCHES).unwrap();
+        ShaderFunction::new(PATCHES).unwrap();
     }
 
     /// Writes some moments to `build/art/bk`, to look at.

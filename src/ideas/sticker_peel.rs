@@ -1,3 +1,4 @@
+use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -7,7 +8,6 @@ use bk::prelude::*;
 use super::hand::{Hand, arrow, is_space, use_hand};
 use super::sticker_art::NAMES;
 use super::sticker_peel_scene::StickerPeelScene;
-use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 
@@ -51,7 +51,7 @@ pub struct StickerPeelPage;
 
 impl Component for StickerPeelPage {
     fn render(&self) -> impl IntoElement {
-        let scene = use_scene(StickerPeelScene::new);
+        let scene = use_drawing(StickerPeelScene::new);
         let selection = use_state(|| 0usize);
         let is_holding = use_state(|| false);
         let is_dragging = use_state(|| false);
@@ -118,7 +118,7 @@ impl Component for StickerPeelPage {
             } else {
                 CursorIcon::Default
             })
-            .child(Stage::new(scene.clone()))
+            .child(AnimatedCanvas::new(scene.clone()))
             .child(Watcher {
                 is_active: *is_dragging.read(),
                 scene: Shared(scene),

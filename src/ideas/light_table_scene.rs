@@ -1,13 +1,12 @@
 //! 2D global illumination with radiance cascades, after Alexander Sannikov.
 //! Coordinates of the drawing: (0, 0) is the middle, and a box of 1.6 by 1 always fits the view.
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, Texture};
 use std::f32::consts::TAU;
 use std::ops::RangeInclusive;
 
-use bk::canvas::CanvasContext;
 use skia_safe::{BlendMode, Canvas as SkCanvas, Color, ColorType, FilterMode, Paint, Point, Rect};
-
-use crate::gpu::{Drawing, Program, Texture};
 
 /// A thick line with round ends.
 #[derive(Clone, Debug, PartialEq)]
@@ -159,12 +158,12 @@ pub struct LightTableScene {
 }
 
 struct Programs {
-    stamp: Program,
-    seed: Program,
-    flood: Program,
-    distance: Program,
-    gather: Program,
-    composite: Program,
+    stamp: ShaderFunction,
+    seed: ShaderFunction,
+    flood: ShaderFunction,
+    distance: ShaderFunction,
+    gather: ShaderFunction,
+    composite: ShaderFunction,
 }
 
 struct Textures {
@@ -398,12 +397,12 @@ impl Textures {
 impl Programs {
     fn new() -> Result<Self, String> {
         Ok(Self {
-            stamp: Program::new(STAMP)?,
-            seed: Program::new(SEED)?,
-            flood: Program::new(FLOOD)?,
-            distance: Program::new(DISTANCE)?,
-            gather: Program::new(&format!("{HEADING}{GATHER}"))?,
-            composite: Program::new(&format!("{HEADING}{COMPOSITE}"))?,
+            stamp: ShaderFunction::new(STAMP)?,
+            seed: ShaderFunction::new(SEED)?,
+            flood: ShaderFunction::new(FLOOD)?,
+            distance: ShaderFunction::new(DISTANCE)?,
+            gather: ShaderFunction::new(&format!("{HEADING}{GATHER}"))?,
+            composite: ShaderFunction::new(&format!("{HEADING}{COMPOSITE}"))?,
         })
     }
 
