@@ -1,0 +1,355 @@
+//! The parts every page shares: the header, the note, and the form, status and idea pages.
+
+use bk::adornments::Link;
+use bk::prelude::*;
+use bk::views::group::GroupBox;
+use torin::prelude::{Content, Gaps, Position};
+
+use crate::page::Page;
+use crate::symbols::SystemImage;
+
+/// The centred symbol, title and summary at the top of a page, as in System Settings.
+#[derive(PartialEq)]
+pub struct PageHeader(pub Page);
+
+impl Component for PageHeader {
+    fn render(&self) -> impl IntoElement {
+        VStack::new()
+            .width(Size::fill())
+            .cross_align(Alignment::Center)
+            .spacing(8.0)
+            .padding((12.0, 0.0))
+            .child(
+                SystemImage::new(self.0.symbol())
+                    .font(52.0)
+                    .font_weight(SymbolWeight::Light)
+                    .color(Palette::system().accent),
+            )
+            .child(Text::new(self.0.title()).font(LARGE_TITLE).bold(true))
+            .child(
+                Text::new(self.0.summary())
+                    .font(BODY)
+                    .text_align(TextAlign::Center)
+                    .width(Size::fill())
+                    .foreground_style(ShapeStyle::Role(Role::SecondaryLabel)),
+            )
+    }
+}
+
+/// Says which elements a page is made of, and what the kit does not have.
+#[derive(Clone, PartialEq)]
+pub struct PageNote {
+    pub elements: &'static str,
+    pub note: Option<&'static str>,
+}
+
+impl Component for PageNote {
+    fn render(&self) -> impl IntoElement {
+        VStack::new()
+            .width(Size::fill())
+            .spacing(6.0)
+            .cross_align(Alignment::Start)
+            .child(
+                HStack::new()
+                    .spacing(8.0)
+                    .child(SystemImage::new("shippingbox").font(CALLOUT.size as f32))
+                    .child(Text::new(self.elements).font(Font {
+                        family: MONO.family,
+                        ..CALLOUT
+                    })),
+            )
+            .maybe_child(self.note.map(|note| {
+                Text::new(note)
+                    .font(CALLOUT)
+                    .foreground_style(ShapeStyle::Role(Role::SecondaryLabel))
+            }))
+    }
+}
+
+/// A page whose content is a grouped form, at most 600 points wide.
+pub fn form_page(
+    page: Page,
+    elements: &'static str,
+    note: Option<&'static str>,
+    sections: impl IntoIterator<Item = Section>,
+) -> FormPage {
+    let header = rect()
+        .width(Size::fill())
+        .padding((12.0, 0.0))
+        .child(PageHeader(page));
+    let made_with = rect()
+        .width(Size::fill())
+        .padding(10.0)
+        .child(PageNote { elements, note });
+    let form = Form::new().section(Section::new().illustration(header));
+    FormPage(
+        sections
+            .into_iter()
+            .fold(form, Form::section)
+            .section(Section::titled("Made With").illustration(made_with)),
+    )
+}
+
+#[derive(PartialEq)]
+pub struct FormPage(Form);
+
+impl Component for FormPage {
+    fn render(&self) -> impl IntoElement {
+        let mut width = use_state(|| 0.0f32);
+        let margin = ((*width.read() - 600.0) / 2.0).max(20.0);
+        let form = self.0.clone().style(move |style| FormStyle {
+            padding: [style.padding[0], margin, style.padding[2], margin],
+            // SwiftUI leaves more room over a section's title than the kit.
+            header_padding: [
+                style.header_padding[0] + 19.0,
+                style.header_padding[1],
+                style.header_padding[2],
+                style.header_padding[3],
+            ],
+            ..style
+        });
+        rect()
+            .expanded()
+            .on_sized(move |event: Event<SizedEventData>| width.set_if_modified(event.area.width()))
+            .child(form)
+    }
+}
+
+/// A page with a header and little else, such as a button that opens a demo window.
+#[derive(PartialEq)]
+pub struct StatusPage {
+    page: Page,
+    note: PageNote,
+    content: Vec<Element>,
+}
+
+impl StatusPage {
+    pub fn new(page: Page, elements: &'static str) -> Self {
+        Self {
+            page,
+            note: PageNote {
+                elements,
+                note: None,
+            },
+            content: Vec::new(),
+        }
+    }
+
+    pub fn note(mut self, note: &'static str) -> Self {
+        self.note.note = Some(note);
+        self
+    }
+
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.content.push(child.into_element());
+        self
+    }
+}
+
+impl Component for StatusPage {
+    fn render(&self) -> impl IntoElement {
+        rect().expanded().center().child(
+            VStack::new()
+                .height(Size::fill())
+                .width(Size::fill())
+                .max_width(Size::px(600.0))
+                .padding(20.0)
+                .spacing(24.0)
+                .cross_align(Alignment::Center)
+                .child(Spacer::new())
+                .child(PageHeader(self.page))
+                .children(self.content.clone())
+                .child(Spacer::new())
+                .child(GroupBox::new(None).child(self.note.clone())),
+        )
+    }
+}
+
+/// The large button that starts a demo.
+pub fn run_demo_button(title: &'static str, action: impl Into<Callback<(), ()>>) -> Button {
+    Button::new(title)
+        .style(ButtonStyle::bordered_prominent)
+        .style(|style| ButtonStyle {
+            shape: Shape::Capsule,
+            ..style
+        })
+        .size(ControlSize::ExtraLarge)
+        .on_press(action)
+}
+
+/// Where an idea comes from: work by other people that the page was built after studying.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Source {
+    pub title: &'static str,
+    pub detail: &'static str,
+    pub url: &'static str,
+}
+
+/// A page that shows one unusual design: a stage that fills the window and controls that float over it.
+#[derive(PartialEq)]
+pub struct IdeaPage {
+    is_full_bleed: bool,
+    background: Option<Element>,
+    stage: Element,
+    controls: Vec<Element>,
+}
+
+/// The space under the controls of a page that is not full bleed.
+const CONTROLS_HEIGHT: f32 = 68.0;
+
+impl IdeaPage {
+    pub fn new() -> Self {
+        Self {
+            is_full_bleed: true,
+            background: None,
+            stage: rect().into_element(),
+            controls: Vec::new(),
+        }
+    }
+
+    pub fn stage(mut self, stage: impl IntoElement) -> Self {
+        self.stage = stage.into_element();
+        self
+    }
+
+    /// Ends the stage above the controls and lets `background` run on behind them: for a stage with text to read.
+    pub fn above_controls(mut self, background: impl IntoElement) -> Self {
+        self.is_full_bleed = false;
+        self.background = Some(background.into_element());
+        self
+    }
+
+    pub fn control(mut self, control: impl IntoElement) -> Self {
+        self.controls.push(control.into_element());
+        self
+    }
+}
+
+impl Component for IdeaPage {
+    fn render(&self) -> impl IntoElement {
+        let bottom = if self.is_full_bleed {
+            0.0
+        } else {
+            CONTROLS_HEIGHT
+        };
+        rect()
+            .expanded()
+            .overflow(Overflow::Clip)
+            .maybe_child(self.background.clone().map(|background| {
+                rect()
+                    .position(Position::new_absolute().top(0.0).left(0.0))
+                    .expanded()
+                    .child(background)
+            }))
+            .child(
+                rect()
+                    .expanded()
+                    .padding(Gaps::new(0.0, 0.0, bottom, 0.0))
+                    .child(self.stage.clone()),
+            )
+            .child(
+                rect()
+                    .position(Position::new_absolute().bottom(12.0).left(0.0))
+                    .layer(Layer::Overlay)
+                    .width(Size::fill())
+                    .cross_align(Alignment::Center)
+                    .child(
+                        HStack::new()
+                            .spacing(16.0)
+                            .padding((10.0, 18.0))
+                            .children(self.controls.clone())
+                            .glass_effect(
+                                Glass::REGULAR,
+                                Shape::RoundedRectangle {
+                                    radius: 22.0,
+                                    style: CornerStyle::Continuous,
+                                },
+                            ),
+                    ),
+            )
+    }
+}
+
+/// What an idea page explains in the "How It Works" popover of the toolbar.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Study {
+    pub page: Page,
+    pub elements: &'static str,
+    /// The technique in order, one short paragraph a step.
+    pub steps: &'static [&'static str],
+    pub sources: &'static [Source],
+}
+
+impl Component for Study {
+    fn render(&self) -> impl IntoElement {
+        let accent = Palette::current().accent;
+        let secondary = ShapeStyle::Role(Role::SecondaryLabel);
+        let steps = self.steps.iter().enumerate().map(|(index, step)| {
+            HStack::new()
+                .width(Size::fill())
+                .spacing(10.0)
+                .cross_align(Alignment::Start)
+                .child(
+                    rect()
+                        .width(Size::px(18.0))
+                        .height(Size::px(18.0))
+                        .corner_radius(9.0)
+                        .center()
+                        .background(bk::theme::color(accent))
+                        .child(
+                            Text::new((index + 1).to_string())
+                                .font(CAPTION)
+                                .bold(true)
+                                .color(Color::WHITE),
+                        ),
+                )
+                .child(Text::new(*step).font(BODY).width(Size::flex(1.0)))
+                .content(Content::Flex)
+        });
+        let sources = self.sources.iter().map(|source| {
+            let url = source.url;
+            VStack::new()
+                .width(Size::fill())
+                .spacing(2.0)
+                .child(Link::new(source.title).on_press(move |_| open_url(url)))
+                .child(
+                    Text::new(source.detail)
+                        .font(CALLOUT)
+                        .foreground_style(secondary.clone()),
+                )
+        });
+        ScrollView::new().child(
+            VStack::new()
+                .width(Size::fill())
+                .padding(20.0)
+                .spacing(14.0)
+                .child(Text::new(self.page.title()).font(TITLE_2).bold(true))
+                .child(
+                    Text::new(self.page.summary())
+                        .font(BODY)
+                        .foreground_style(secondary.clone()),
+                )
+                .children(steps)
+                .child(Divider::new())
+                .child(Text::new("Studied From").font(HEADLINE))
+                .children(sources)
+                .child(Divider::new())
+                .child(PageNote {
+                    elements: self.elements,
+                    note: None,
+                }),
+        )
+    }
+}
+
+/// Opens a page of `sources` in the browser.
+fn open_url(url: &str) {
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    if let Err(error) = std::process::Command::new(opener).arg(url).spawn() {
+        eprintln!("{opener} did not start: {error}");
+    }
+}
