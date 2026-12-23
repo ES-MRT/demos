@@ -103,8 +103,6 @@ impl Subpage {
 
 type Path = State<NavigationPath<Subpage>>;
 
-/// The kit moves the lights of a settings window when a scroll view starts right under its bar.
-const GAP: f32 = 2.0;
 const BAR: f32 = 88.0;
 
 pub fn settings_window() -> Element {
@@ -335,11 +333,7 @@ fn results(search: &str, open: impl FnMut(SettingsRow) + 'static) -> Element {
             )),
         )
     });
-    Scrolled {
-        gap: GAP,
-        ..grouped_form(false).section(section).into()
-    }
-    .into_element()
+    Scrolled::from(grouped_form(false).section(section)).into_element()
 }
 
 /// The rows of `group`, each with an accessory and a place to scroll to.
@@ -405,7 +399,6 @@ impl Component for SettingsForm {
                 })
                 .highlighted(target.map(|row| row.title.into())),
             scroller: Some(scroller),
-            gap: GAP,
         }
     }
 }

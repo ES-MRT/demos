@@ -374,8 +374,6 @@ impl Component for PasswordRow {
     fn render(&self) -> impl IntoElement {
         let password = use_state(PasswordField::default);
         let mut is_revealed = use_state(|| false);
-        // The kit's secure field gives no focus handle, so a new one that focuses itself takes its place.
-        let mut focus_turn = use_state(|| 0u32);
         let focus = use_focus_state::<()>();
         let title = if *is_revealed.read() {
             "Hide Password"
@@ -389,11 +387,8 @@ impl Component for PasswordRow {
         };
         let is_empty = password.read().masked().is_empty();
         let palette = Palette::current();
-        let turn = *focus_turn.read();
         let secret = SecureField::new(password, "Password Entry")
-            .key(turn)
             .revealed(*is_revealed.read())
-            .auto_focus(turn > 0)
             .width(Size::Inner)
             .control_style(|style: TextFieldStyle| TextFieldStyle {
                 padding_x: 0.0,
@@ -406,7 +401,7 @@ impl Component for PasswordRow {
             .overflow(Overflow::Clip)
             .direction(Direction::Horizontal)
             .main_align(Alignment::End)
-            .on_press(move |_| *focus_turn.write() += 1)
+            .on_press(move |_| focus.set(Some(())))
             .maybe_child(
                 is_empty.then(|| Text::new("Password").color(color(palette.secondary_label))),
             )
@@ -419,9 +414,7 @@ impl Component for PasswordRow {
             }));
         let reveal = BorderlessButton::new(title, symbol, move |()| {
             is_revealed.toggle();
-            if focus_turn.peek().gt(&0) {
-                *focus_turn.write() += 1;
-            }
+            focus.set(Some(()));
         });
         labeled("Password Entry", field, Some(reveal.into_element()))
     }
@@ -656,23 +649,10 @@ impl Component for LicenseList {
                 ..style
             })
             .auto_focus(true)
-            .on_submit(move |_| {
-                if let Some(license) = *highlighted.peek() {
-                    pick(license);
-                }
-            });
-        let is_empty = matches.is_empty();
-        let list = ScrollView::new()
-            .controller(scroll)
-            .expanded()
-            .child(rect().width(Size::fill()).padding(10.0).children(rows));
-        rect()
-            .expanded()
-            // shortcut: the field keeps the key presses, so the arrows move on release; use its key hook when the kit has one.
-            .on_global_key_up(move |event: Event<KeyboardEventData>| {
-                let offset = match event.key {
-                    Key::Named(NamedKey::ArrowDown) => 1,
-                    Key::Named(NamedKey::ArrowUp) => -1,
+            .on_navigate(move |key| {
+                let offset = match key {
+                    NamedKey::ArrowDown => 1,
+                    NamedKey::ArrowUp => -1,
                     _ => return,
                 };
                 let matches = matching(&search.peek());
@@ -687,6 +667,18 @@ impl Component for LicenseList {
                     highlighted.set(Some(*license));
                 }
             })
+            .on_submit(move |_| {
+                if let Some(license) = *highlighted.peek() {
+                    pick(license);
+                }
+            });
+        let is_empty = matches.is_empty();
+        let list = ScrollView::new()
+            .controller(scroll)
+            .expanded()
+            .child(rect().width(Size::fill()).padding(10.0).children(rows));
+        rect()
+            .expanded()
             .child(rect().width(Size::fill()).padding(10.0).child(field))
             .child(
                 rect()
@@ -707,7 +699,7 @@ mod tests {
     use torin::prelude::Size2D;
 
     use super::*;
-    use crate::controls::testing::{release, settle};
+    use crate::controls::testing::settle;
 
     thread_local!(static CHOICE: Cell<(usize, bool)> = const { Cell::new((0, true)) });
 
@@ -722,8 +714,8 @@ mod tests {
         settle(&mut window);
         window.runner.write_text("BSD");
         settle(&mut window);
-        release(&mut window, NamedKey::ArrowUp);
-        release(&mut window, NamedKey::ArrowDown);
+        window.runner.press_key(Key::Named(NamedKey::ArrowUp));
+        window.runner.press_key(Key::Named(NamedKey::ArrowDown));
         window.runner.press_key(Key::Named(NamedKey::Enter));
         settle(&mut window);
         let (license, is_open) = CHOICE.get();
