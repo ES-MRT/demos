@@ -21,10 +21,13 @@ impl Component for PageHeader {
             .spacing(8.0)
             .padding((12.0, 0.0))
             .child(
-                SystemImage::new(self.0.symbol())
-                    .font(52.0)
-                    .font_weight(SymbolWeight::Light)
-                    .color(Palette::system().accent),
+                // SwiftUI gives every symbol of a size the same height.
+                rect().height(Size::px(61.0)).center().child(
+                    SystemImage::new(self.0.symbol())
+                        .font(52.0)
+                        .font_weight(SymbolWeight::Light)
+                        .color(Palette::system().accent),
+                ),
             )
             .child(Text::new(self.0.title()).font(LARGE_TITLE).bold(true))
             .child(
@@ -180,7 +183,7 @@ pub fn run_demo_button(title: &'static str, action: impl Into<Callback<(), ()>>)
     Button::new(title)
         .style(move |style| match is_active {
             true => style.bordered_prominent(),
-            false => style.bordered(),
+            false => style,
         })
         .style(|style| ButtonStyle {
             shape: Shape::Capsule,
