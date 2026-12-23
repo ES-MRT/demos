@@ -195,11 +195,11 @@ impl Component for AvatarPage {
 
 /// A circle with a picture, the initials of a name, or a person.
 #[derive(Clone)]
-struct Avatar {
-    name: String,
-    shows_initials: bool,
-    picture: Option<SkImage>,
-    size: f32,
+pub struct Avatar {
+    pub name: String,
+    pub shows_initials: bool,
+    pub picture: Option<SkImage>,
+    pub size: f32,
 }
 
 impl PartialEq for Avatar {

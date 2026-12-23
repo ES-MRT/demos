@@ -15,11 +15,16 @@ use skia_safe::{
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-use macos::rasterize;
+use macos::{is_dark, rasterize};
 
 #[cfg(not(target_os = "macos"))]
 fn rasterize(_: &str, _: f32, _: SymbolWeight, _: ImageScale, _: f32) -> Option<Mask> {
     None
+}
+
+#[cfg(not(target_os = "macos"))]
+fn is_dark() -> bool {
+    false
 }
 
 /// The coverage of a symbol, a byte a pixel, and how far down its cap-height box is from the middle of its frame.
@@ -39,7 +44,7 @@ pub struct Drawn {
     pub drop: f32,
 }
 
-type Key = (&'static str, u32, SymbolWeight, ImageScale, u32);
+type Key = (&'static str, u32, SymbolWeight, ImageScale, u32, bool);
 
 thread_local! {
     static DRAWN: RefCell<HashMap<Key, Option<Drawn>>> = RefCell::default();
@@ -53,7 +58,14 @@ pub fn drawn(
     scale: ImageScale,
     backing: f32,
 ) -> Option<Drawn> {
-    let key = (name, points.to_bits(), weight, scale, backing.to_bits());
+    let key = (
+        name,
+        points.to_bits(),
+        weight,
+        scale,
+        backing.to_bits(),
+        name.ends_with(".inverse") && is_dark(),
+    );
     if let Some(drawn) = DRAWN.with_borrow(|drawn| drawn.get(&key).cloned()) {
         return drawn;
     }

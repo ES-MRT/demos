@@ -2,13 +2,13 @@
 
 use bk::prelude::*;
 
-use crate::layout::is_window_active;
+use crate::layout::{control_palette, is_window_active};
 
 /// A form with SwiftUI's room over the titles of its sections, which leaves less over the first one.
 ///
 /// Show it with [`Scrolled`].
 pub fn grouped_form(starts_with_title: bool) -> Form {
-    const EXTRA: f32 = 19.0;
+    const EXTRA: f32 = 20.0;
     Form::new().style(move |style| FormStyle {
         padding: [
             20.0 - if starts_with_title { EXTRA } else { 0.0 },
@@ -70,7 +70,8 @@ impl Component for Scrolled {
                             .on_sized(move |event: Event<SizedEventData>| {
                                 inner_width.set_if_modified(event.area.width())
                             })
-                            .child(form),
+                            .child(form)
+                            .environment(control_palette(Palette::system().label)),
                     ),
             )
     }

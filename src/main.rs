@@ -22,6 +22,7 @@ use bk::platform::WindowControls;
 use bk::prelude::*;
 
 use crate::page::DemoWindow;
+use crate::pages::tab_view;
 
 fn main() -> Result<(), RunError> {
     Application::new("local.bk-demo")
@@ -77,6 +78,8 @@ fn main() -> Result<(), RunError> {
                     .window_resizability(WindowResizability::ContentSize)
             }),
         )
-        .commands(commands::commands())
+        .scene(tab_view::scene())
+        .scene(tab_view::tab_scene())
+        .commands(tab_view::commands(commands::commands()))
         .run()
 }
