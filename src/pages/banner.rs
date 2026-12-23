@@ -2,7 +2,7 @@ use bk::animation::use_reduced_motion;
 use bk::prelude::*;
 use torin::prelude::{Content, Position};
 
-use crate::controls::{card, form_field, labeled};
+use crate::controls::{form_field, labeled};
 use crate::layout::form_page;
 use crate::page::Page;
 use crate::symbols::SystemImage;
@@ -37,12 +37,12 @@ impl Component for BannerPage {
             Some(
                 "The kit has no banner control. This one is a bar with a label and a button, held at the top of the page.",
             ),
-            [Section::new().illustration(card([
+            [Section::new().children([
                 switch_row("Show Banner", is_shown, false),
                 labeled("Title", form_field(title, "Title"), None),
                 button_row,
                 switch_row("Prominent Button", is_prominent, no_button),
-            ]))],
+            ])],
         );
         rect().expanded().child(form).safe_area_bar(
             VerticalEdge::Top,

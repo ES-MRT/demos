@@ -14,7 +14,7 @@ use skia_safe::{
     SamplingOptions, TileMode, Typeface, shaders, surfaces,
 };
 
-use crate::controls::{BorderlessButton, NumberField, card, control_row, form_field, labeled};
+use crate::controls::{BorderlessButton, control_row, form_field, labeled};
 use crate::layout::{FormPage, PageNote};
 use crate::page::Page;
 use crate::symbols::{self, SystemImage};
@@ -134,7 +134,7 @@ impl Component for AvatarPage {
             });
         });
 
-        let settings = Section::new().illustration(card([
+        let settings = Section::new().children([
             labeled(
                 "Text",
                 form_field(name, "Text").autocorrection_disabled(true),
@@ -152,36 +152,36 @@ impl Component for AvatarPage {
             control_row("File", file),
             control_row(
                 "Size",
-                NumberField::new("Size", size, (24.0, 320.0))
+                NumberField::new("Size", size)
+                    .range(24.0..=320.0)
                     .step(8.0)
                     .page_step(8.0),
             ),
             labeled("Export to File", rect(), Some(export.into_element())),
-        ]));
-        let contacts =
-            Section::titled("Contacts").illustration(card(contacts.iter().map(|name| {
-                HStack::new()
-                    .width(Size::fill())
-                    .main_align(Alignment::Start)
-                    .cross_align(Alignment::Center)
-                    .spacing(12.0)
-                    .padding((4.0, 0.0))
-                    .child(Avatar {
-                        name: name.clone(),
-                        shows_initials: true,
-                        picture: None,
-                        size: 40.0,
-                    })
-                    .child(Text::new(name.clone()))
-                    .into_element()
-            })));
-        let note = Section::titled("Made With").illustration(card([PageNote {
+        ]);
+        let contacts = Section::titled("Contacts").children(contacts.iter().map(|name| {
+            HStack::new()
+                .width(Size::fill())
+                .main_align(Alignment::Start)
+                .cross_align(Alignment::Center)
+                .spacing(12.0)
+                .padding((4.0, 0.0))
+                .child(Avatar {
+                    name: name.clone(),
+                    shows_initials: true,
+                    picture: None,
+                    size: 40.0,
+                })
+                .child(Text::new(name.clone()))
+                .into_element()
+        }));
+        let note = Section::titled("Made With").children([PageNote {
             elements: "Canvas, linear_gradient, raster_n32_premul, FileDialog",
             note: Some(
                 "The kit has no avatar view. This one is a circle with a picture, initials or a person symbol. The colour is worked out from the name, so a name always gets the same one.",
             ),
         }
-        .into_element()]));
+        .into_element()]);
         FormPage(
             Form::new()
                 .section(Section::new().illustration(header))

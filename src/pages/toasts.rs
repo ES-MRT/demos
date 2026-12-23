@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use bk::prelude::*;
 
-use crate::controls::{BorderlessButton, card, control_row};
+use crate::controls::{BorderlessButton, control_row};
 use crate::layout::form_page;
 use crate::page::Page;
 use crate::toasts::{Toast, ToastQueue, toast_id, use_toasts};
@@ -63,7 +63,7 @@ impl Component for ToastsPage {
             Some(
                 "The kit has no toast. This one is a glass capsule over the window that shows one message at a time. The pointer over it keeps it open.",
             ),
-            [Section::new().illustration(card([
+            [Section::new().children([
                 control_row(
                     "Simple Toast",
                     Button::new("Show").on_press(move |_| toasts.show("This is a toast")),
@@ -88,7 +88,7 @@ impl Component for ToastsPage {
                     "Dismiss All Toasts",
                     Button::new("Dismiss").on_press(move |_| toasts.dismiss_all()),
                 ),
-            ]))],
+            ])],
         )
     }
 }

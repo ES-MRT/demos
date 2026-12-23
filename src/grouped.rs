@@ -1,7 +1,6 @@
 //! Parts of a grouped form for the windows and sheets that are not a page of the main window.
 
 use bk::prelude::*;
-use torin::prelude::Gaps;
 
 use crate::layout::is_window_active;
 

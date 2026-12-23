@@ -10,7 +10,6 @@ use torin::prelude::Gaps;
 
 use super::split_views::window_page;
 use crate::commands::use_commands;
-use crate::controls::card;
 use crate::debug_info;
 use crate::grouped::{Scrolled, grouped_form, title_bar};
 use crate::layout::{StatusPage, is_window_active, run_demo_button};
@@ -251,8 +250,8 @@ impl Subpage {
         let form = match self {
             Self::News => news(info),
             Self::Details => grouped_form(false)
-                .section(Section::new().illustration(card([Text::new(info.details).into()])))
-                .section(Section::new().illustration(web_links(info.detail_links))),
+                .section(Section::new().child(Text::new(info.details)))
+                .section(web_links(info.detail_links)),
             Self::Credits => blocks(info.credits),
             Self::Legal => blocks(info.legal),
             Self::Troubleshooting => return window_page(Troubleshooting),
@@ -401,9 +400,9 @@ fn root(info: AboutInfo, mut path: State<NavigationPath<Subpage>>) -> Element {
     let form = grouped_form(false)
         .section(Section::new().illustration(Header(info)))
         .section(pages)
-        .section(Section::new().illustration(web_links(SUPPORT_LINKS)));
+        .section(web_links(SUPPORT_LINKS));
     window_page(Scrolled::from(if info.shows_other_apps {
-        form.section(Section::titled("Other Apps").illustration(card([other_app()])))
+        form.section(Section::titled("Other Apps").child(other_app()))
     } else {
         form
     }))
@@ -491,15 +490,13 @@ fn news(info: AboutInfo) -> Form {
     });
     let rows = std::iter::once(Text::new(info.news_intro).into_element()).chain(news);
     grouped_form(true)
-        .section(Section::titled(format!("Version {}", info.news_version)).illustration(card(rows)))
+        .section(Section::titled(format!("Version {}", info.news_version)).children(rows))
 }
 
 fn blocks(blocks: &'static [Block]) -> Form {
     let sections = blocks.iter().map(|(title, lines)| {
-        let lines = lines
-            .iter()
-            .map(|line| Text::markdown(line).into_element());
-        Section::titled(*title).illustration(card(lines))
+        let lines = lines.iter().map(|line| Text::markdown(line).into_element());
+        Section::titled(*title).children(lines)
     });
     sections.fold(grouped_form(true), Form::section)
 }
@@ -516,8 +513,8 @@ impl Component for LinksInside {
     }
 }
 
-fn web_links(links: &'static [WebLink]) -> Element {
-    card(links.iter().map(|link| LinkRow(*link).into_element()))
+fn web_links(links: &'static [WebLink]) -> Section {
+    Section::new().children(links.iter().map(|link| LinkRow(*link)))
 }
 
 #[derive(PartialEq)]
@@ -597,7 +594,7 @@ impl Component for Troubleshooting {
             .child(Button::new("Save…").on_press(save));
         Scrolled::from(
             grouped_form(true)
-                .section(Section::titled("Debug Info").illustration(card([facts.into_element()])))
+                .section(Section::titled("Debug Info").child(facts))
                 .section(Section::new().header(buttons)),
         )
     }
@@ -633,7 +630,9 @@ mod tests {
             let area = node.layout().area;
             link.then_some((f64::from(area.max_x() - 20.0), f64::from(area.center().y)))
         });
-        window.runner.click_cursor(link.expect("a line with a link"));
+        window
+            .runner
+            .click_cursor(link.expect("a line with a link"));
         settle(&mut window);
         assert!(label(&window, "This would open https://example.org").is_some());
     }
