@@ -43,9 +43,7 @@ impl Component for Introduction {
     fn render(&self) -> impl IntoElement {
         StatusPage::new(Page::Carousel, "PageView, PageViewStyle::lines")
             .note(
-                "The pages are placed by one animated number that stops at each page, and the dots light up \
-                as it passes them. Turn the pages with a swipe, a mouse drag, a wheel or the arrow \
-                keys.",
+                "The pages are placed by one animated number that stops at each page, and the dots light up as it passes them. Turn the pages with a swipe, a mouse drag or a wheel, or with the arrow keys while the dots have the focus.",
             )
     }
 }
