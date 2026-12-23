@@ -161,15 +161,27 @@ impl Component for StatusPage {
                 .child(PageHeader(self.page))
                 .children(self.content.clone())
                 .child(Spacer::new())
-                .child(GroupBox::new(None).child(self.note.clone())),
+                .child(
+                    GroupBox::new(None).child(
+                        rect()
+                            .width(Size::fill())
+                            .padding(6.0)
+                            .child(self.note.clone()),
+                    ),
+                ),
         )
     }
 }
 
 /// The large button that starts a demo.
 pub fn run_demo_button(title: &'static str, action: impl Into<Callback<(), ()>>) -> Button {
+    // A prominent button of an inactive window looks like any other, as in AppKit.
+    let is_active = Palette::current().accent == Palette::system().accent;
     Button::new(title)
-        .style(ButtonStyle::bordered_prominent)
+        .style(move |style| match is_active {
+            true => style.bordered_prominent(),
+            false => style.bordered(),
+        })
         .style(|style| ButtonStyle {
             shape: Shape::Capsule,
             ..style
