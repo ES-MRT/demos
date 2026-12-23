@@ -340,6 +340,9 @@ pub enum DemoWindow {
     MultiLayout,
     StyleClasses,
     Messages,
+    /// The windows of the style demo carry a number, so that each click opens a new one.
+    StatusPages(u32),
+    SidebarStyle(u32),
 }
 
 impl DemoWindow {
@@ -353,6 +356,9 @@ impl DemoWindow {
             "multiLayout" => Self::MultiLayout,
             "styleClasses" => Self::StyleClasses,
             "messages" => Self::Messages,
+            // The Swift demo only opens these two from the style demo.
+            "statusPages" => Self::StatusPages(0),
+            "sidebarStyle" => Self::SidebarStyle(0),
             _ => return None,
         })
     }
@@ -363,6 +369,8 @@ impl DemoWindow {
             Self::NavigationSplit | Self::OverlaySplit | Self::ViewSwitcher => (680, 480),
             Self::MultiLayout | Self::StyleClasses => (800, 640),
             Self::Messages => (900, 640),
+            Self::StatusPages(_) => (640, 480),
+            Self::SidebarStyle(_) => (720, 480),
         }
     }
 
@@ -375,6 +383,8 @@ impl DemoWindow {
             Self::MultiLayout => pages::multi_layout::MultiLayoutDemo.into_element(),
             Self::StyleClasses => pages::style_classes::StyleClassesDemo.into_element(),
             Self::Messages => crate::messages::MessagesDemo.into_element(),
+            Self::StatusPages(_) => pages::style_windows::StatusPagesDemo.into_element(),
+            Self::SidebarStyle(_) => pages::style_windows::SidebarStyleDemo.into_element(),
         }
     }
 }

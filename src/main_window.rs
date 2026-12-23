@@ -10,6 +10,7 @@ use crate::commands::{FIND_PAGES, use_commands};
 use crate::launch::argument;
 use crate::layout::is_window_active;
 use crate::page::{DemoWindow, Page, matching};
+use crate::pages::style_windows::{StripeBar, is_development};
 use crate::toasts::Toasts;
 
 pub fn main_window() -> Element {
@@ -40,6 +41,7 @@ pub fn main_window() -> Element {
     let search = use_state(String::new);
     let current = *page.read();
     let groups = matching(&search.read());
+    let is_active = is_window_active();
 
     let sidebar = Sidebar::new()
         // Where the system draws the lights; the rows then end under the search field, as in a SwiftUI sidebar.
@@ -54,8 +56,12 @@ pub fn main_window() -> Element {
                 .padding((0.0, 0.0, 8.0, 0.0))
                 .child(
                     SearchField::new(search, "Find pages")
-                        .style(|style| SearchFieldStyle {
+                        .style(move |style| SearchFieldStyle {
                             height: 29.0,
+                            background: match is_active {
+                                true => style.background,
+                                false => ink(0.03, 0.124),
+                            },
                             ..style
                         })
                         .focused(find, ()),
@@ -72,6 +78,13 @@ pub fn main_window() -> Element {
                 .map(move |item| rect().key(item).child(Row { item, page }).into_element());
             match title {
                 Some(title) => SidebarSection::new(title)
+                    .style(move |style| SidebarSectionStyle {
+                        title: match is_active {
+                            true => style.title,
+                            false => ink(0.314, 0.234),
+                        },
+                        ..style
+                    })
                     .children(items)
                     .key(title)
                     .into_element(),
@@ -95,6 +108,7 @@ pub fn main_window() -> Element {
         .direction(Direction::Vertical)
         .background(bk::theme::color(Palette::current().content_background))
         .child(rect().key(("bar", current)).child(TitleBar(current)))
+        .maybe_child(is_development().read().then_some(StripeBar))
         .child(
             // The toasts stay when the page changes.
             Toasts(
@@ -136,14 +150,7 @@ impl Component for TitleBar {
             .title(self.0.title())
             .with_sidebar(true)
             .hairline(true)
-            // SwiftUI's title fades more than Finder's, which the kit measured, in an inactive window.
-            .style(|style| match is_window_active() {
-                true => style,
-                false => TitlebarStyle {
-                    title: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
-                    ..style
-                },
-            });
+            .style(faded_title);
         let is_shown = sidebar_control().is_some_and(|control| control.occupied() > 0.0);
         use_menu_label(
             "toggle-sidebar",
@@ -223,6 +230,10 @@ impl Component for Row {
                     .style(move |style| SidebarItemStyle {
                         height: 32.25,
                         text_padding_x: style.padding_x + icon + style.spacing,
+                        label: match is_active {
+                            true => style.label,
+                            false => ink(0.422, 0.353),
+                        },
                         selected_font: Font {
                             weight: SIDEBAR.item_label_selected_weight,
                             ..style.selected_font
@@ -256,7 +267,7 @@ impl Component for Row {
 
 /// The toolbar's own button hides once the sidebar takes it, as in SwiftUI's split view.
 #[derive(PartialEq)]
-struct SidebarToggle;
+pub struct SidebarToggle;
 
 impl Component for SidebarToggle {
     fn render(&self) -> impl IntoElement {
@@ -284,4 +295,24 @@ impl Component for ExplainLabel {
             .child(Image::system(Symbol::Named("book")).image_scale(ImageScale::Large))
             .child(Text::new("How It Works"))
     }
+}
+
+/// SwiftUI's title over a split view fades more than Finder's, which the kit measured, in an inactive window.
+pub fn faded_title(style: TitlebarStyle) -> TitlebarStyle {
+    match is_window_active() {
+        true => style,
+        false => TitlebarStyle {
+            title: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
+            ..style
+        },
+    }
+}
+
+/// Black or white this strong over the sidebar, as AppKit draws it in a window that is not in front.
+fn ink(light: f32, dark: f32) -> StateValue<ShapeStyle> {
+    let label = Palette::current().label;
+    StateValue::new(ShapeStyle::Color(Rgba {
+        a: if label.r > 0.5 { dark } else { light },
+        ..label
+    }))
 }
