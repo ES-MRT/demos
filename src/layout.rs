@@ -179,7 +179,7 @@ impl Component for StatusPage {
 /// The large button that starts a demo.
 pub fn run_demo_button(title: &'static str, action: impl Into<Callback<(), ()>>) -> Button {
     // A prominent button of an inactive window looks like any other, as in AppKit.
-    let is_active = Palette::current().accent == Palette::system().accent;
+    let is_active = is_window_active();
     Button::new(title)
         .style(move |style| match is_active {
             true => style.bordered_prominent(),
@@ -419,4 +419,9 @@ fn open_url(url: &str) {
     if let Err(error) = std::process::Command::new(opener).arg(url).spawn() {
         eprintln!("{opener} did not start: {error}");
     }
+}
+
+/// Whether the window is the active one: the kit gives an inactive window a grey accent.
+pub fn is_window_active() -> bool {
+    Palette::current().accent == Palette::system().accent
 }

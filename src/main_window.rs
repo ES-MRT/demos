@@ -5,6 +5,7 @@ use ctdesign::{Font, SIDEBAR};
 use torin::prelude::Position;
 
 use crate::launch::{argument, set_appearance};
+use crate::layout::is_window_active;
 use crate::page::{DemoWindow, Page, matching};
 use crate::symbols::SystemImage;
 use crate::toasts::Toasts;
@@ -109,7 +110,15 @@ impl Component for TitleBar {
         let bar = Titlebar::new()
             .title(self.0.title())
             .with_sidebar(true)
-            .hairline(true);
+            .hairline(true)
+            // SwiftUI's title fades more than Finder's, which the kit measured, in an inactive window.
+            .style(|style| match is_window_active() {
+                true => style,
+                false => TitlebarStyle {
+                    title: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
+                    ..style
+                },
+            });
         let bar = match sidebar_control() {
             Some(control) if control.occupied() > 0.0 => {
                 bar.toolbar_removing(ToolbarDefaultItemKind::SidebarToggle)
@@ -147,12 +156,12 @@ impl Component for Row {
     fn render(&self) -> impl IntoElement {
         let mut has_scrolled = use_state(|| false);
         let palette = Palette::current();
-        let is_active = palette.accent == Palette::system().accent;
+        let is_active = is_window_active();
         let tint = if is_active {
             palette.accent
         } else {
             Rgba {
-                a: palette.secondary_label.a * 0.5,
+                a: palette.secondary_label.a * 0.35,
                 ..palette.secondary_label
             }
         };
@@ -235,7 +244,7 @@ struct ExplainLabel;
 
 impl Component for ExplainLabel {
     fn render(&self) -> impl IntoElement {
-        let is_active = Palette::current().accent == Palette::system().accent;
+        let is_active = is_window_active();
         HStack::new()
             .spacing(6.0)
             .opacity(if is_active { 1.0 } else { 0.3 })
