@@ -42,7 +42,11 @@ struct Introduction;
 impl Component for Introduction {
     fn render(&self) -> impl IntoElement {
         StatusPage::new(Page::Carousel, "PageView, PageViewStyle::lines")
-            .note("A swipe, a mouse drag, a wheel and the arrow keys turn the pages.")
+            .note(
+                "The pages are placed by one animated number that stops at each page, and the dots light up \
+                as it passes them. Turn the pages with a swipe, a mouse drag, a wheel or the arrow \
+                keys.",
+            )
     }
 }
 

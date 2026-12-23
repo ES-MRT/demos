@@ -18,8 +18,9 @@ impl Component for BottomSheetPage {
             .bar("Pull Up Here")
             .child(
                 StatusPage::new(Page::BottomSheet, "BottomSheet, PresentationDetent").note(
-                    "Click the bar or drag it up. Escape, a click outside, the Close button or a \
-                    drag down closes it.",
+                    "The kit's sheet drops from the top of a window; this one comes from a bar at the bottom \
+                    and follows the pointer. Click the bar or drag it up. Escape, a click outside, \
+                    the Close button or a drag down closes it.",
                 ),
             )
     }

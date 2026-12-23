@@ -3,7 +3,6 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use bk::adornments::Avatar;
 use bk::animation::use_reduced_motion;
 use bk::glass_container::GlassContainer;
 use bk::prelude::*;
@@ -28,6 +27,7 @@ mod zoom;
 use crate::launch::argument;
 use crate::layout::is_window_active;
 use crate::main_window::SidebarToggle;
+use crate::pages::avatar::Avatar;
 use crate::pages::split_views::is_escape;
 use composer::Composer;
 use conversation::ConversationView;
@@ -415,7 +415,6 @@ impl Component for ConversationRow {
                     )
                     .maybe_child(badge),
             );
-        let name = talk.name;
         let mut spoken = format!("{}, {}, {summary}", talk.name, talk.time);
         if talk.unread > 0 {
             spoken += &format!(", {} unread", talk.unread);
@@ -445,14 +444,12 @@ impl Component for ConversationRow {
                     .cross_align(Alignment::Center)
                     .spacing(10.0)
                     .interactive(false)
-                    .child(Avatar::named(name).style(move |style| AvatarStyle {
+                    .child(Avatar {
+                        name: talk.name.into(),
+                        shows_initials: true,
+                        picture: None,
                         size: 40.0,
-                        font: Font {
-                            weight: 600,
-                            ..style.font.scaled(16.0 / 13.0)
-                        },
-                        ..style.tinted(name)
-                    }))
+                    })
                     .child(texts),
             )
     }
