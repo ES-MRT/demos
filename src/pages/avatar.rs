@@ -17,7 +17,6 @@ use skia_safe::{
 use crate::controls::{BorderlessButton, NumberField, card, control_row, form_field, labeled};
 use crate::layout::{FormPage, PageNote};
 use crate::page::Page;
-use crate::symbols::{self, SystemImage};
 use crate::toasts::use_toasts;
 
 const FIRST: [&str; 22] = [
@@ -98,7 +97,7 @@ impl Component for AvatarPage {
                         HStack::new()
                             .spacing(11.0)
                             .cross_align(Alignment::Center)
-                            .child(SystemImage::new("folder"))
+                            .child(Image::system(Symbol::Named("folder")))
                             .child(Text::new(label.clone()).line_limit(1))
                     })
                     .accessibility_value(shown)
@@ -292,25 +291,12 @@ impl Avatar {
             canvas.draw_str(&initials, ((size - width) / 2.0, baseline), &font, &ink);
             return;
         }
-        let weight = SymbolWeight::Semibold;
-        match symbols::drawn("person.fill", points, weight, ImageScale::Medium, backing) {
-            Some(person) => {
-                let (width, height) = (person.width, person.height);
-                let place =
-                    Rect::from_xywh((size - width) / 2.0, (size - height) / 2.0, width, height);
-                canvas.draw_image_rect_with_sampling_options(
-                    &person.image,
-                    None,
-                    place,
-                    SamplingOptions::new(FilterMode::Linear, MipmapMode::None),
-                    &ink,
-                );
-            }
-            None => {
-                canvas.draw_circle((size * 0.5, size * 0.4), size * 0.1, &ink);
-                let shoulders = Rect::from_xywh(size * 0.32, size * 0.53, size * 0.36, size * 0.34);
-                canvas.draw_arc(shoulders, 180.0, 180.0, true, &ink);
-            }
+        let person = Image::system(Symbol::Named("person.fill"))
+            .font_size(points)
+            .font_weight(SymbolWeight::Semibold)
+            .resolve(backing);
+        if let Some(person) = person {
+            person.draw(canvas, (size / 2.0, size / 2.0), Rgba::rgb8(255, 255, 255));
         }
     }
 

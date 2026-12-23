@@ -15,7 +15,6 @@ use crate::commands::use_commands;
 use crate::controls::card;
 use crate::grouped::{Scrolled, described, grouped_form, title_bar};
 use crate::layout::{is_window_active, run_demo_button};
-use crate::symbols::SystemImage;
 use crate::toasts::{Toasts, use_toasts};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -283,8 +282,8 @@ impl Component for TabButton {
             .cross_align(Alignment::Center)
             .child(
                 rect().height(Size::px(30.0)).center().child(
-                    SystemImage::new(symbol)
-                        .font(17.0)
+                    Image::system(Symbol::Named(symbol))
+                        .font_size(17.0)
                         .image_scale(ImageScale::Large)
                         .color(ink),
                 ),
@@ -493,7 +492,7 @@ impl Component for LayoutSettings {
                     .cross_align(Alignment::Center)
                     .spacing(8.0)
                     .background(color(tint))
-                    .child(SystemImage::new("info.circle"))
+                    .child(Image::system(Symbol::Named("info.circle")))
                     .child(Text::new("A page can have a banner")),
             )
             .child(rect().expanded().child(SettingsForm {
@@ -560,7 +559,10 @@ fn subpage_view(page: Subpage, mut path: Path) -> Element {
                                 HStack::new()
                                     .spacing(8.0)
                                     .cross_align(Alignment::Center)
-                                    .child(SystemImage::new("chevron.backward").centered())
+                                    .child(
+                                        Image::system(Symbol::Named("chevron.backward"))
+                                            .cap_centered(),
+                                    )
                                     .child(Text::new("Back"))
                             })
                             .keyboard_shortcut(Shortcut::ctrl(ShortcutKey::Char('[')))

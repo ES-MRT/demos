@@ -15,7 +15,6 @@ use crate::controls::{
 };
 use crate::layout::form_page;
 use crate::page::Page;
-use crate::symbols::SystemImage;
 use crate::toasts::use_toasts;
 
 #[derive(PartialEq)]
@@ -247,7 +246,7 @@ fn button_rows(toasts: crate::toasts::ToastQueue) -> Element {
                     rect()
                         .width(Size::px(ctdesign::LABEL_ICON_WIDTH))
                         .center()
-                        .child(SystemImage::new("plus")),
+                        .child(Image::system(Symbol::Named("plus"))),
                 )
                 .child(Text::new("Add Input Source"))
         }))
@@ -256,7 +255,7 @@ fn button_rows(toasts: crate::toasts::ToastQueue) -> Element {
                 .cross_align(Alignment::Center)
                 .spacing(8.0)
                 .child(Text::new("Add Calendar"))
-                .child(SystemImage::new("chevron.forward"))
+                .child(Image::system(Symbol::Named("chevron.forward")))
         }))
         .child(button("Delete Event").role(ButtonRole::Destructive))
         .child(button("Search").style(ButtonStyle::bordered_prominent))
@@ -356,7 +355,7 @@ impl Component for ConfirmationRow {
         };
         let button = rect().help("Apply").child(
             Button::new("Apply")
-                .label(|| SystemImage::new("checkmark"))
+                .label(|| Image::system(Symbol::Named("checkmark")))
                 .on_press(move |_| apply()),
         );
         labeled(
@@ -557,7 +556,7 @@ impl Component for LicensePicker {
                             .spacing(8.0)
                             .child(Text::new(LICENSES[*selection.read()]))
                             .child(
-                                SystemImage::new("chevron.up.chevron.down")
+                                Image::system(Symbol::Named("chevron.up.chevron.down"))
                                     .image_scale(ImageScale::Small),
                             )
                     })
@@ -632,7 +631,10 @@ impl Component for LicenseList {
                         .width(Size::px(23.0))
                         .height(Size::fill())
                         .main_align(Alignment::Center)
-                        .maybe_child(is_chosen.then(|| SystemImage::new("checkmark").color(mark))),
+                        .maybe_child(
+                            is_chosen
+                                .then(|| Image::system(Symbol::Named("checkmark")).color(mark)),
+                        ),
                 )
                 .child(
                     rect()

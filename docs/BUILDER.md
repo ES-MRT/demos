@@ -5,7 +5,7 @@ BK-Demo is the Swift demo (`/Volumes/Ext-SSD/Dev/src/swift-demo`) built again fr
 answer the same: same layout to the pixel or two, same texts, colours, timing, controls and gestures.
 
 ## Before writing
-- Read `src/{layout,gpu,page,symbols/mod,toasts,launch,main_window}.rs`, then the Swift files of your pages in full.
+- Read `src/{layout,gpu,page,toasts,launch,main_window}.rs`, then the Swift files of your pages in full.
 - Kit guide: `barrierkit/.claude/skills/barrierkit-app/SKILL.md`, `docs/barrierkit/*.md`, `crates/bk/examples/*.rs`. The
   source of the kit is the last word: `crates/bk/src`. Freya: `~/.cargo/registry/src/*/freya-core-0.5.4`; Skia:
   `freya-skia-safe-0.104.0` (crate name `skia_safe` here).
@@ -14,7 +14,7 @@ answer the same: same layout to the pixel or two, same texts, colours, timing, c
 - A kit element where there is one, restyled with `.style(..)` when it differs from SwiftUI's. What the kit lacks is
   written here, in the page's file (or `src/<topic>.rs` when two of your pages need it), clean enough to be moved into
   the kit later: small public API with SwiftUI's name, no page logic inside.
-- `SystemImage::new("sf.symbol.name")` for symbols; `form_page`, `StatusPage`, `run_demo_button` for classic pages;
+- `Image::system(Symbol::Named("sf.symbol.name"))` for symbols; `form_page`, `StatusPage`, `run_demo_button` for classic pages;
   `IdeaPage` + `Stage` + `Drawing` for ideas; `use_toasts()` for toasts.
 - An `IdeaPage` stage: keep the scene with `use_scene`, change it with `scene.borrow_mut()` from event handlers and
   controls (never hold a borrow over a kit call), draw it with `Stage::new(scene).paused(..)`. A view that renders again

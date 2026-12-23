@@ -5,7 +5,6 @@ use torin::prelude::{Content, Position};
 use crate::controls::{card, form_field, labeled};
 use crate::layout::form_page;
 use crate::page::Page;
-use crate::symbols::SystemImage;
 use crate::toasts::use_toasts;
 
 /// SwiftUI's `.smooth`.
@@ -121,7 +120,7 @@ impl Component for Banner {
                     .main_align(Alignment::Start)
                     .cross_align(Alignment::Center)
                     .spacing(8.0)
-                    .child(SystemImage::new("info.circle"))
+                    .child(Image::system(Symbol::Named("info.circle")))
                     .child(Text::new(self.title.clone())),
             )
             .maybe_child(button);

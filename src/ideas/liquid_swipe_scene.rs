@@ -4,16 +4,15 @@ use std::f64::consts::PI;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bk::canvas::CanvasContext;
-use bk::prelude::{ImageScale, SymbolWeight};
+use bk::prelude::{Symbol, SymbolWeight};
 use skia_safe::{
     AlphaType, Canvas, ClipOp, Color4f, ColorType, FilterMode, Image, ImageInfo, Matrix, Paint,
     Path, PathBuilder, Point, RRect, Rect, TileMode, paint,
 };
 
-use super::picture::{Spring, Sprung, circle, line, linear, opacity, rgb, solid};
+use super::picture::{Spring, Sprung, circle, line, linear, opacity, rgb, rgba, solid};
 use super::text_block::TextLook;
 use crate::gpu::{Drawing, raw_sampler};
-use crate::symbols;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Side {
@@ -419,38 +418,17 @@ impl LiquidSwipeScene {
 }
 
 fn draw_chevron(context: &CanvasContext, side: Side, center: Point, ink: Color4f) {
-    let name = match side {
-        Side::Leading => "chevron.left",
-        Side::Trailing => "chevron.right",
+    let symbol = match side {
+        Side::Leading => Symbol::ChevronLeft,
+        Side::Trailing => Symbol::ChevronRight,
     };
-    let (weight, scale) = (SymbolWeight::Bold, ImageScale::Medium);
-    if let Some(symbol) = symbols::drawn(name, 15.0, weight, scale, context.scale) {
-        let (width, height) = (symbol.width, symbol.height);
-        let place = Rect::from_xywh(
-            center.x - width / 2.0,
-            center.y - height / 2.0,
-            width,
-            height,
-        );
-        context.canvas.draw_image_rect_with_sampling_options(
-            &symbol.image,
-            None,
-            place,
-            FilterMode::Linear,
-            &solid(ink),
-        );
-        return;
+    let chevron = bk::symbol::Image::system(symbol)
+        .font_size(15.0)
+        .font_weight(SymbolWeight::Bold)
+        .resolve(context.scale);
+    if let Some(chevron) = chevron {
+        chevron.draw(context.canvas, (center.x, center.y), rgba(ink));
     }
-    let back = -side.inward() as f32;
-    let mut path = PathBuilder::new();
-    path.move_to((center.x - 3.0 * back, center.y - 5.5))
-        .line_to((center.x + 3.0 * back, center.y))
-        .line_to((center.x - 3.0 * back, center.y + 5.5));
-    let mut paint = line(solid(ink), 2.4);
-    paint
-        .set_stroke_cap(paint::Cap::Round)
-        .set_stroke_join(paint::Join::Round);
-    context.canvas.draw_path(&path.detach(), &paint);
 }
 
 impl Drawing for LiquidSwipeScene {

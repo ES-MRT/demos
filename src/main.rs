@@ -15,7 +15,6 @@ mod pages;
 mod shortcuts_window;
 mod stage_drag;
 mod swatch_picker;
-mod symbols;
 mod system_type;
 mod toasts;
 

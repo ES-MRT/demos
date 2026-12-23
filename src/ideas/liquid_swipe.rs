@@ -12,7 +12,6 @@ use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 use crate::stage_drag::Press;
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::LiquidSwipe,
@@ -198,7 +197,7 @@ impl Component for LiquidSwipePage {
         let arrow = |title: &'static str, symbol: &'static str, side: Side| {
             let turn = turn.clone();
             Button::new(title)
-                .label(move || SystemImage::new(symbol).centered())
+                .label(move || Image::system(Symbol::Named(symbol)).cap_centered())
                 .style(|style| ButtonStyle {
                     height: 22.0,
                     ..style

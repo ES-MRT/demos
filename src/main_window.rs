@@ -10,7 +10,6 @@ use crate::commands::{FIND_PAGES, use_commands};
 use crate::launch::argument;
 use crate::layout::is_window_active;
 use crate::page::{DemoWindow, Page, matching};
-use crate::symbols::SystemImage;
 use crate::toasts::Toasts;
 
 pub fn main_window() -> Element {
@@ -243,12 +242,12 @@ impl Component for Row {
                     .interactive(false)
                     .center()
                     .child(
-                        SystemImage::new(self.item.symbol())
-                            .font(13.0)
+                        Image::system(Symbol::Named(self.item.symbol()))
+                            .font_size(13.0)
                             .image_scale(ImageScale::Large)
                             .font_weight(SymbolWeight::Medium)
                             .color(tint)
-                            .centered(),
+                            .cap_centered(),
                     ),
             )
             .id(self.item.title())
@@ -282,7 +281,7 @@ impl Component for ExplainLabel {
         HStack::new()
             .spacing(6.0)
             .opacity(if is_active { 1.0 } else { 0.3 })
-            .child(SystemImage::new("book").image_scale(ImageScale::Large))
+            .child(Image::system(Symbol::Named("book")).image_scale(ImageScale::Large))
             .child(Text::new("How It Works"))
     }
 }

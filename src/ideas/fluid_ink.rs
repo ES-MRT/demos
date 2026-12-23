@@ -12,7 +12,6 @@ use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::FluidInk,
@@ -193,7 +192,7 @@ impl Component for FluidInkPage {
                     }))
                     .child(
                         Button::new(play)
-                            .label(move || SystemImage::new(play_symbol))
+                            .label(move || Image::system(Symbol::Named(play_symbol)))
                             .style(|style| ButtonStyle {
                                 height: 21.0,
                                 ..style
@@ -210,7 +209,7 @@ pub(super) fn titled_button(title: &'static str, symbol: &'static str, height: f
     Button::new(title)
         .label(move || {
             HStack::new()
-                .child(SystemImage::new(symbol))
+                .child(Image::system(Symbol::Named(symbol)))
                 .child(Text::new(title))
         })
         .style(move |style| ButtonStyle { height, ..style })

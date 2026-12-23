@@ -7,7 +7,6 @@ use torin::prelude::{Gaps, Position};
 
 use crate::layout::{StatusPage, run_demo_button};
 use crate::page::{DemoWindow, Page};
-use crate::symbols::SystemImage;
 
 /// The widest window with the narrow layout.
 const COMPACT: f32 = 400.0;
@@ -506,8 +505,8 @@ impl Component for Unavailable {
             .padding((0.0, 20.0))
             .child(
                 rect().height(Size::px(style.symbol_line)).center().child(
-                    SystemImage::new(self.symbol)
-                        .font(36.0)
+                    Image::system(Symbol::Named(self.symbol))
+                        .font_size(36.0)
                         .color(palette.tertiary_label),
                 ),
             )

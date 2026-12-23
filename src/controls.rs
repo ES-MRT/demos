@@ -10,8 +10,6 @@ use bk::prelude::*;
 use ctdesign::LIST_GROUP;
 use torin::prelude::{Content, Gaps, Position};
 
-use crate::symbols::SystemImage;
-
 /// Rows drawn by a page inside the card of a section, for what a `Row` cannot hold.
 pub fn card(rows: impl IntoIterator<Item = Element>) -> Element {
     let rows = rows.into_iter().enumerate().map(|(index, row)| {
@@ -138,7 +136,7 @@ impl Component for BorderlessButton {
             .maybe(!self.is_disabled, |button| {
                 button.on_press(move |_| on_press.call(()))
             })
-            .child(SystemImage::new(self.symbol).color(ink))
+            .child(Image::system(Symbol::Named(self.symbol)).color(ink))
             .maybe_child(self.shows_title.then(|| {
                 rect()
                     .padding((0.0, 0.0, 0.0, 9.0))
@@ -361,12 +359,12 @@ impl Component for StepArrow {
             .on_pointer_leave(move |_| leave())
             .on_global_pointer_up(move |_| release())
             .child(
-                SystemImage::new(if self.is_up {
+                Image::system(Symbol::Named(if self.is_up {
                     "chevron.up"
                 } else {
                     "chevron.down"
-                })
-                .font(10.0)
+                }))
+                .font_size(10.0)
                 .font_weight(SymbolWeight::Semibold)
                 .color(Palette::current().secondary_label),
             )

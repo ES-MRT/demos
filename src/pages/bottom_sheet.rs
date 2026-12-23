@@ -7,7 +7,6 @@ use torin::prelude::Position;
 use super::split_views::cover;
 use crate::layout::StatusPage;
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 const SNAPPY: Animation = Animation::Spring {
     duration_ms: 500,
@@ -165,8 +164,8 @@ impl Component for Sheet {
                     .a11y_role(AccessibilityRole::Image)
                     .a11y_alt("Pull down to close")
                     .child(
-                        SystemImage::new("arrow.down")
-                            .font(64.0)
+                        Image::system(Symbol::Named("arrow.down"))
+                            .font_size(64.0)
                             .font_weight(SymbolWeight::Light)
                             .color(palette.secondary_label),
                     ),
@@ -189,7 +188,7 @@ impl Component for Sheet {
                     .position(Position::new_absolute().top(12.0).right(12.0))
                     .child(
                         Button::new("Close")
-                            .label(|| SystemImage::new("xmark").centered())
+                            .label(|| Image::system(Symbol::Named("xmark")).cap_centered())
                             .style(ButtonStyle::glass)
                             .size(ControlSize::Large)
                             .style(|style| ButtonStyle {

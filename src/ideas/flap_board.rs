@@ -14,7 +14,6 @@ use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 use crate::stage_drag::Press;
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::FlapBoard,
@@ -133,10 +132,10 @@ impl Component for FlapBoardPage {
             .control(
                 Button::new("Sound")
                     .label(move || {
-                        SystemImage::new(match is_on {
+                        Image::system(Symbol::Named(match is_on {
                             true => "speaker.wave.2",
                             false => "speaker.slash",
-                        })
+                        }))
                     })
                     .toggled(is_on)
                     .on_press(move |()| {

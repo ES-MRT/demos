@@ -6,7 +6,6 @@ use torin::prelude::{Content, Gaps, Position};
 
 use crate::layout::form_page;
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 const WORDS: &str = "Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit Sed Do Eiusmod Tempor \
     Incididunt Ut Labore Et Dolore Magna Aliqua Ut Enim Ad Minim Veniam Quis Nostrud Exercitation \
@@ -207,10 +206,10 @@ impl Component for TagView {
             .child(
                 Button::new(format!("Remove {title}"))
                     .label(move || {
-                        SystemImage::new("xmark")
+                        Image::system(Symbol::Named("xmark"))
                             .image_scale(ImageScale::Small)
                             .color(palette.secondary_label)
-                            .centered()
+                            .cap_centered()
                     })
                     .style(|style| ButtonStyle {
                         height: 20.0,
@@ -238,7 +237,7 @@ impl Component for AddButton {
         let mut tags = self.tags;
         let mut next = use_state(|| INITIAL);
         Button::new("Add Tag")
-            .label(|| SystemImage::new("plus").centered())
+            .label(|| Image::system(Symbol::Named("plus")).cap_centered())
             .style(|style| ButtonStyle {
                 height: 21.0,
                 ..style.circular()

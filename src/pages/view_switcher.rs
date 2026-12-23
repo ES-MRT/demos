@@ -6,7 +6,6 @@ use torin::prelude::{Content, Position};
 use super::split_views::{Unavailable, cover, under_bar};
 use crate::layout::{StatusPage, run_demo_button};
 use crate::page::{DemoWindow, Page};
-use crate::symbols::SystemImage;
 
 /// Opens the demo of a switcher in the toolbar that moves to the bottom of a narrow window.
 #[derive(PartialEq)]
@@ -163,10 +162,10 @@ impl Component for Switcher {
                 .center()
                 .spacing(3.0)
                 .child(
-                    SystemImage::new(view.symbol)
+                    Image::system(Symbol::Named(view.symbol))
                         .image_scale(ImageScale::Large)
                         .color(ink)
-                        .centered(),
+                        .cap_centered(),
                 )
                 .child(Text::new(view.title).font(BODY).color(color(ink)))
                 .maybe_child(badge(view.badge, 1.0, -6.0))
@@ -271,8 +270,8 @@ impl Component for BottomTab {
                         .width(Size::px(20.0))
                         .cross_align(Alignment::Center)
                         .child(
-                            SystemImage::new(view.symbol)
-                                .font(TITLE_2.size as f32)
+                            Image::system(Symbol::Named(view.symbol))
+                                .font_size(TITLE_2.size as f32)
                                 .color(ink),
                         )
                         .maybe_child(badge(view.badge, -5.0, -12.0)),

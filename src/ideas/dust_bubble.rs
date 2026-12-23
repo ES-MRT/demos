@@ -2,12 +2,12 @@
 //! made of, so the one can take the place of the other unseen.
 
 use bk::prelude::*;
-use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{Canvas, Color4f, Image, Paint, PathBuilder, Rect};
 
-use super::picture::{capsule, circle, linear, opacity, picture, radial, rgb, rounded, solid};
+use super::picture::{
+    capsule, circle, linear, opacity, picture, radial, rgb, rgba, rounded, solid,
+};
 use super::text_block::TextLook;
-use crate::symbols;
 
 pub enum Content {
     Text(&'static str),
@@ -129,37 +129,18 @@ pub fn bubble(message: &Message, look: Look) -> Option<Bubble> {
             let mut callout = TextLook::new(12.0, 400, ink);
             callout.has_even_digits = true;
             let time = callout.block(&time, f32::INFINITY)?;
-            let wave = symbols::drawn(
-                "waveform.circle.fill",
-                30.0,
-                SymbolWeight::Regular,
-                ImageScale::Medium,
-                look.scale,
-            );
-            // Where the system has no such symbol, a disc stands for it.
-            let (across, high) =
-                (wave.as_ref()).map_or((36.0, 36.0), |wave| (wave.width, wave.height));
+            let wave = Symbol::Named("waveform.circle.fill");
+            let wave = bk::symbol::Image::system(wave)
+                .font_size(30.0)
+                .resolve(look.scale)?;
             let bars = 30.0 * 3.0 + 29.0 * 2.5;
             // SwiftUI gives the symbol one more point behind it.
-            let across = across + 1.0;
+            let across = wave.width + 1.0;
             let width = 12.0 + across + 10.0 + bars + 10.0 + time.width + 12.0;
-            let height = high.max(25.0) + 18.0;
+            let height = wave.height.max(25.0) + 18.0;
             make(width, height, &|canvas| {
                 let middle = height / 2.0;
-                match &wave {
-                    Some(wave) => {
-                        let place = Rect::from_xywh(12.0, middle - high / 2.0, across - 1.0, high);
-                        let place = (&wave.image, None::<(&Rect, SrcRectConstraint)>, place);
-                        canvas.draw_image_rect(place.0, place.1, place.2, &solid(pink));
-                    }
-                    None => circle(
-                        canvas,
-                        12.0 + across / 2.0,
-                        middle,
-                        across / 2.0,
-                        &solid(pink),
-                    ),
-                }
+                wave.draw(canvas, (12.0 + wave.width / 2.0, middle), rgba(pink));
                 for bar in 0..30 {
                     let at = bar as f32;
                     let tall = 5.0 + 20.0 * ((at * 0.55).sin() * (at * 1.7).cos()).abs();

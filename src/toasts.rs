@@ -9,8 +9,6 @@ use bk::platform::Timers;
 use bk::prelude::*;
 use torin::prelude::{Gaps, Position};
 
-use crate::symbols::SystemImage;
-
 #[derive(Clone, PartialEq)]
 pub struct Toast {
     pub id: u64,
@@ -192,7 +190,7 @@ impl Component for ToastView {
             .maybe_child(button)
             .child(
                 Button::new("Dismiss")
-                    .label(move || SystemImage::new("xmark").color(secondary))
+                    .label(move || Image::system(Symbol::Named("xmark")).color(secondary))
                     .style(ButtonStyle::borderless)
                     .style(|style| ButtonStyle {
                         padding_x: 0.0,

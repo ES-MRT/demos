@@ -15,7 +15,6 @@ use crate::debug_info;
 use crate::grouped::{Scrolled, grouped_form, title_bar};
 use crate::layout::{StatusPage, is_window_active, run_demo_button};
 use crate::page::Page;
-use crate::symbols::SystemImage;
 use crate::toasts::{Toasts, use_toasts};
 
 const WIDTH: f32 = 420.0;
@@ -292,7 +291,11 @@ impl Component for AboutView {
                 title,
                 current.map(|_| {
                     Button::new("Back")
-                        .label(|| SystemImage::new("chevron.left").font(15.0).centered())
+                        .label(|| {
+                            Image::system(Symbol::Named("chevron.left"))
+                                .font_size(15.0)
+                                .cap_centered()
+                        })
                         .style(|style| ButtonStyle {
                             height: 32.0,
                             ..style.circular().glass()
@@ -436,8 +439,8 @@ impl Component for Header {
         let info = self.0;
         let toasts = use_toasts();
         let icon = match info.symbol {
-            Some(name) => SystemImage::new(name)
-                .font(69.0)
+            Some(name) => Image::system(Symbol::Named(name))
+                .font_size(69.0)
                 .color(Palette::system().accent)
                 .into_element(),
             None => app_icon(80.0).into_element(),
@@ -485,7 +488,7 @@ fn news(info: AboutInfo) -> Form {
             .spacing(10.0)
             .padding((0.0, 1.0))
             .cross_align(Alignment::Center)
-            .child(SystemImage::new("sparkle"))
+            .child(Image::system(Symbol::Named("sparkle")))
             .child(Text::markdown(news))
             .into_element()
     });
@@ -554,10 +557,9 @@ impl Component for LinkRow {
             .on_press(move |_| show())
             .child(
                 // The ladybug is taller than a line.
-                rect()
-                    .height(Size::px(16.0))
-                    .center()
-                    .child(SystemImage::new(link.symbol).color(bk::theme::resolved().link)),
+                rect().height(Size::px(16.0)).center().child(
+                    Image::system(Symbol::Named(link.symbol)).color(bk::theme::resolved().link),
+                ),
             )
             .child(Link::new(link.title).on_press(move |_| show()))
     }

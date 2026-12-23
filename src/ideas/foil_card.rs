@@ -6,7 +6,6 @@ use super::hand::{Hand, arrow, is_space, use_hand};
 use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::FoilCard,
@@ -136,7 +135,9 @@ impl Component for FoilCardPage {
                 .label(|| {
                     HStack::new()
                         .spacing(6.0)
-                        .child(SystemImage::new("arrow.trianglehead.2.clockwise.rotate.90"))
+                        .child(Image::system(Symbol::Named(
+                            "arrow.trianglehead.2.clockwise.rotate.90",
+                        )))
                         .child(Text::new("Flip Card"))
                 })
                 .on_press(move |_| {

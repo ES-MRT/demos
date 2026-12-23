@@ -4,7 +4,6 @@ use torin::prelude::Position;
 use crate::controls::{card, control_row, lifted_row};
 use crate::layout::form_page;
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 type Item = (&'static str, &'static str);
 
@@ -134,7 +133,11 @@ impl Component for IconPicker {
                     .center()
                     .on_press(move |_| selection.set_if_modified(index))
                     .help(*name)
-                    .child(SystemImage::new(symbol).color(ink).centered())
+                    .child(
+                        Image::system(Symbol::Named(symbol))
+                            .color(ink)
+                            .cap_centered(),
+                    )
             });
         rect().child(segments).child(
             rect()
@@ -181,7 +184,7 @@ impl Component for FlatPicker {
                             palette.secondary_label
                         };
                         Button::new(*name)
-                            .label(move || SystemImage::new(symbol).color(ink))
+                            .label(move || Image::system(Symbol::Named(symbol)).color(ink))
                             .style(ButtonStyle::borderless)
                             .style(move |style| ButtonStyle {
                                 height: 21.0,

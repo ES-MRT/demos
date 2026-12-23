@@ -5,7 +5,6 @@ use torin::prelude::Area;
 use crate::controls::card;
 use crate::layout::form_page;
 use crate::page::Page;
-use crate::symbols::SystemImage;
 use crate::toasts::use_toasts;
 
 #[derive(PartialEq)]
@@ -88,15 +87,15 @@ impl Component for SplitButton {
                 .spacing(gap)
                 .cross_align(Alignment::Center)
                 .padding((0.0, trail, 0.0, lead))
-                .maybe_child(shows_icon.then(|| SystemImage::new("folder").color(ink)))
+                .maybe_child(shows_icon.then(|| Image::system(Symbol::Named("folder")).color(ink)))
                 .maybe_child(shows_title.then(|| Text::new("Open").color(color(ink))))
         };
         let arrow = move || {
             let symbol = if is_bordered {
-                SystemImage::new("chevron.down").font(11.0)
+                Image::system(Symbol::Named("chevron.down")).font_size(11.0)
             } else {
-                SystemImage::new("chevron.compact.down")
-                    .font(8.0)
+                Image::system(Symbol::Named("chevron.compact.down"))
+                    .font_size(8.0)
                     .font_weight(SymbolWeight::Bold)
             };
             rect()

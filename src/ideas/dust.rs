@@ -16,7 +16,6 @@ use super::picture::{linear, rgb};
 use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::Dust,
@@ -529,7 +528,7 @@ impl Component for ChatButton {
             .label(move || {
                 HStack::new()
                     .padding(Gaps::new(0.0, slack, 0.0, 0.0))
-                    .child(SystemImage::new(symbol).color(ink))
+                    .child(Image::system(Symbol::Named(symbol)).color(ink))
                     .child(Text::new(title).color(bk::theme::color(ink)))
             })
             .style(move |style| ButtonStyle { height, ..style })
@@ -560,8 +559,8 @@ impl Component for AllGone {
             .center()
             .interactive(false)
             .child(
-                SystemImage::new("wind")
-                    .font(style.symbol_size)
+                Image::system(Symbol::Named("wind"))
+                    .font_size(style.symbol_size)
                     .color(palette.secondary_label),
             )
             .child(line("All Gone", style.title_font, style.symbol_gap))
@@ -758,7 +757,10 @@ impl Component for MessageRow {
             .opacity(if is_offered { 1.0 } else { 0.0 })
             .child(
                 Button::new("Delete Message")
-                    .label(|| SystemImage::new("trash").color(Palette::current().secondary_label))
+                    .label(|| {
+                        Image::system(Symbol::Named("trash"))
+                            .color(Palette::current().secondary_label)
+                    })
                     .style(ButtonStyle::borderless)
                     .style(|style| ButtonStyle {
                         padding_x: 4.0,

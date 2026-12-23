@@ -6,7 +6,6 @@ use crate::animation_player::{AnimationPlayer, Easing, Phase, SpringSettings, Ti
 use crate::controls::NumberField;
 use crate::layout::{form_page, is_window_active};
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 const TIMED: usize = 0;
 const BALL: f32 = 30.0;
@@ -266,10 +265,10 @@ impl Component for PlaybackButtons {
             };
             Button::new(title)
                 .label(move || {
-                    SystemImage::new(symbol)
-                        .font(if is_prominent { 15.0 } else { 13.0 })
+                    Image::system(Symbol::Named(symbol))
+                        .font_size(if is_prominent { 15.0 } else { 13.0 })
                         .color(ink)
-                        .centered()
+                        .cap_centered()
                 })
                 .disabled(!enabled)
                 .style(move |style| ButtonStyle {

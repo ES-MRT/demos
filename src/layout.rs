@@ -7,7 +7,6 @@ use ctdesign::GLASS_CONTROL;
 use torin::prelude::{Content, Gaps, Position};
 
 use crate::page::Page;
-use crate::symbols::SystemImage;
 
 /// The centred symbol, title and summary at the top of a page, as in System Settings.
 #[derive(PartialEq)]
@@ -23,11 +22,11 @@ impl Component for PageHeader {
             .child(
                 // SwiftUI gives every symbol of a size the same height.
                 rect().height(Size::px(62.0)).offset_y(-2.0).center().child(
-                    SystemImage::new(self.0.symbol())
-                        .font(52.0)
+                    Image::system(Symbol::Named(self.0.symbol()))
+                        .font_size(52.0)
                         .font_weight(SymbolWeight::Light)
                         .color(Palette::system().accent)
-                        .centered(),
+                        .cap_centered(),
                 ),
             )
             .child(Text::new(self.0.title()).font(LARGE_TITLE).bold(true))
@@ -57,7 +56,9 @@ impl Component for PageNote {
             .child(
                 HStack::new()
                     .spacing(8.0)
-                    .child(SystemImage::new("shippingbox").font(CALLOUT.size as f32))
+                    .child(
+                        Image::system(Symbol::Named("shippingbox")).font_size(CALLOUT.size as f32),
+                    )
                     .child(Text::new(self.elements).font(Font {
                         family: MONO.family,
                         ..CALLOUT

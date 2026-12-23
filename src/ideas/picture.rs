@@ -27,6 +27,10 @@ pub const fn opacity(color: Color4f, alpha: f32) -> Color4f {
     Color4f::new(color.r, color.g, color.b, alpha)
 }
 
+pub fn rgba(Color4f { r, g, b, a }: Color4f) -> ctdesign::Rgba {
+    ctdesign::Rgba { r, g, b, a }
+}
+
 pub fn solid(color: Color4f) -> Paint {
     let mut paint = Paint::new(color, None);
     paint.set_anti_alias(true);

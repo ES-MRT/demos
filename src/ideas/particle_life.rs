@@ -14,7 +14,6 @@ use crate::gpu::{Stage, use_scene};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::ParticleLife,
@@ -169,7 +168,7 @@ impl Component for ParticleLifePage {
                     )
                     .child(
                         Button::new(play)
-                            .label(move || SystemImage::new(play_symbol))
+                            .label(move || Image::system(Symbol::Named(play_symbol)))
                             .style(|style| ButtonStyle {
                                 height: 21.0,
                                 ..style
@@ -297,9 +296,11 @@ impl Component for AttractionEditor {
                 .direction(Direction::Horizontal)
                 .cross_align(Alignment::Center)
                 .child(
-                    rect()
-                        .width(Size::px(19.0))
-                        .child(SystemImage::new(symbol).font(10.0).color(ink)),
+                    rect().width(Size::px(19.0)).child(
+                        Image::system(Symbol::Named(symbol))
+                            .font_size(10.0)
+                            .color(ink),
+                    ),
                 )
                 .child(
                     Text::new(title)
@@ -372,8 +373,8 @@ impl Component for AttractionCell {
             a: tint_a + base_a,
         };
         let symbol = (value != 0.0).then(|| {
-            SystemImage::new(if value > 0.0 { "plus" } else { "minus" })
-                .font(9.0)
+            Image::system(Symbol::Named(if value > 0.0 { "plus" } else { "minus" }))
+                .font_size(9.0)
                 .font_weight(SymbolWeight::Bold)
                 .color(match value.abs() > 0.5 {
                     true => Rgba::rgba8(255, 255, 255, 1.0),

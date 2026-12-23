@@ -12,7 +12,6 @@ use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
 use crate::stage_drag::{Press, location};
 use crate::swatch_picker::SwatchPicker;
-use crate::symbols::SystemImage;
 
 pub const STUDY: Study = Study {
     page: Page::LightTable,
@@ -320,7 +319,7 @@ impl Component for ToolPicker {
                         .width(Size::px(TOOL_WIDTH))
                         .height(Size::px(24.0))
                         .center()
-                        .child(SystemImage::new(symbol).color(ink))
+                        .child(Image::system(Symbol::Named(symbol)).color(ink))
                         .into_element()
                 })),
         )
@@ -343,7 +342,7 @@ impl Component for UndoButton {
             palette.tertiary_label
         };
         Button::new("Undo")
-            .label(move || SystemImage::new("arrow.uturn.backward").color(ink))
+            .label(move || Image::system(Symbol::Named("arrow.uturn.backward")).color(ink))
             // SwiftUI's button is as tall as its symbol asks for.
             .style(|style| ButtonStyle {
                 height: 22.0,
