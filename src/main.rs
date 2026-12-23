@@ -1,3 +1,4 @@
+mod controls;
 mod gpu;
 mod ideas;
 mod launch;

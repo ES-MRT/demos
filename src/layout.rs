@@ -22,11 +22,12 @@ impl Component for PageHeader {
             .padding((12.0, 0.0))
             .child(
                 // SwiftUI gives every symbol of a size the same height.
-                rect().height(Size::px(61.0)).center().child(
+                rect().height(Size::px(62.0)).offset_y(-2.0).center().child(
                     SystemImage::new(self.0.symbol())
                         .font(52.0)
                         .font_weight(SymbolWeight::Light)
-                        .color(Palette::system().accent),
+                        .color(Palette::system().accent)
+                        .centered(),
                 ),
             )
             .child(Text::new(self.0.title()).font(LARGE_TITLE).bold(true))
@@ -79,7 +80,7 @@ pub fn form_page(
 ) -> FormPage {
     let header = rect()
         .width(Size::fill())
-        .padding((12.0, 0.0))
+        .padding((12.0, 0.0, 10.0, 0.0))
         .child(PageHeader(page));
     let made_with = rect()
         .width(Size::fill())
@@ -95,14 +96,18 @@ pub fn form_page(
 }
 
 #[derive(PartialEq)]
-pub struct FormPage(Form);
+pub struct FormPage(pub Form);
 
 impl Component for FormPage {
     fn render(&self) -> impl IntoElement {
         let mut width = use_state(|| 0.0f32);
+        let mut scrolled_width = use_state(|| 0.0f32);
         let margin = ((*width.read() - 600.0) / 2.0).max(20.0);
+        // A scroller that is always shown takes its room from the margin, not from the form.
+        let scroller = *width.read() - *scrolled_width.read();
+        let trailing = (margin - scroller).max(20.0);
         let form = self.0.clone().style(move |style| FormStyle {
-            padding: [style.padding[0], margin, style.padding[2], margin],
+            padding: [style.padding[0], trailing, style.padding[2], margin],
             // SwiftUI leaves more room over a section's title than the kit.
             header_padding: [
                 style.header_padding[0] + 19.0,
@@ -115,7 +120,16 @@ impl Component for FormPage {
         rect()
             .expanded()
             .on_sized(move |event: Event<SizedEventData>| width.set_if_modified(event.area.width()))
-            .child(form)
+            .child(
+                ScrollView::new().expanded().child(
+                    rect()
+                        .width(Size::fill())
+                        .on_sized(move |event: Event<SizedEventData>| {
+                            scrolled_width.set_if_modified(event.area.width())
+                        })
+                        .child(form),
+                ),
+            )
     }
 }
 
@@ -164,16 +178,14 @@ impl Component for StatusPage {
                 .child(PageHeader(self.page))
                 .children(self.content.clone())
                 .child(Spacer::new())
-                .child(
-                    GroupBox::new(None).child(
-                        rect()
-                            .width(Size::fill())
-                            .padding(6.0)
-                            .child(self.note.clone()),
-                    ),
-                ),
+                .child(note_box(self.note.clone())),
         )
     }
+}
+
+/// The box at the bottom of a page, with SwiftUI's room around the note.
+pub fn note_box(note: PageNote) -> GroupBox {
+    GroupBox::new(None).child(rect().width(Size::fill()).padding(6.0).child(note))
 }
 
 /// The large button that starts a demo.

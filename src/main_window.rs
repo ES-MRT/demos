@@ -84,10 +84,14 @@ pub fn main_window() -> Element {
         .background(bk::theme::color(Palette::current().content_background))
         .child(rect().key(("bar", current)).child(TitleBar(current)))
         .child(
-            rect()
-                .expanded()
-                .key(("page", current))
-                .child(Toasts(current.content())),
+            // The toasts stay when the page changes.
+            Toasts(
+                rect()
+                    .expanded()
+                    .key(("page", current))
+                    .child(current.content())
+                    .into_element(),
+            ),
         );
 
     let mut is_narrow = use_state(|| false);

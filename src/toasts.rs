@@ -29,6 +29,12 @@ pub fn toast_id() -> u64 {
     LAST.get()
 }
 
+/// SwiftUI's `.snappy`.
+const SNAPPY: Animation = Animation::Spring {
+    duration_ms: 500,
+    bounce: 0.15,
+};
+
 impl ToastQueue {
     pub fn show(self, title: impl Into<String>) {
         self.show_toast(Toast {
@@ -39,29 +45,34 @@ impl ToastQueue {
     }
 
     /// Showing a toast that is already queued updates it in place.
-    pub fn show_toast(mut self, toast: Toast) {
-        let mut toasts = self.0.write();
-        match toasts.iter_mut().find(|queued| queued.id == toast.id) {
-            Some(queued) => *queued = toast,
-            None => toasts.push(toast),
-        }
+    pub fn show_toast(self, toast: Toast) {
+        self.change(
+            |toasts| match toasts.iter_mut().find(|queued| queued.id == toast.id) {
+                Some(queued) => *queued = toast,
+                None => toasts.push(toast),
+            },
+        );
     }
 
     /// Shows `toast` at once; the toast it interrupts comes back afterwards.
-    pub fn interrupt(mut self, toast: Toast) {
-        self.0.write().insert(0, toast);
+    pub fn interrupt(self, toast: Toast) {
+        self.change(|toasts| toasts.insert(0, toast));
     }
 
     pub fn contains(self, id: u64) -> bool {
         self.0.read().iter().any(|toast| toast.id == id)
     }
 
-    pub fn dismiss(mut self, id: u64) {
-        self.0.write().retain(|toast| toast.id != id);
+    pub fn dismiss(self, id: u64) {
+        self.change(|toasts| toasts.retain(|toast| toast.id != id));
     }
 
-    pub fn dismiss_all(mut self) {
-        self.0.write().clear();
+    pub fn dismiss_all(self) {
+        self.change(Vec::clear);
+    }
+
+    fn change(mut self, change: impl FnOnce(&mut Vec<Toast>)) {
+        with_animation(SNAPPY, || change(&mut self.0.write()));
     }
 }
 
@@ -82,24 +93,36 @@ impl Component for Toasts {
             ToastQueue(toasts)
         });
         let current = toasts.read().first().cloned();
+        // Two places by turns, so a toast that leaves and the one that replaces it move at the same time.
+        let place = use_hook(|| Rc::new(Cell::new((0usize, None::<u64>))));
+        let (mut taken, last) = place.get();
+        if let Some(toast) = &current
+            && last != Some(toast.id)
+        {
+            taken = 1 - taken;
+            place.set((taken, Some(toast.id)));
+        }
         let transition = match *use_reduced_motion().read() {
             true => Transition::OPACITY,
             false => Transition::move_edge(Edge::Bottom).combined(Transition::OPACITY),
         };
-        rect().expanded().child(self.0.clone()).child(
+        let places = (0..2).map(|index| {
+            let toast = current.clone().filter(|_| index == taken);
             rect()
+                .key(index)
                 .position(Position::new_absolute().bottom(20.0).left(0.0))
                 .layer(Layer::Overlay)
                 .width(Size::fill())
+                .padding((0.0, 20.0))
                 .cross_align(Alignment::Center)
                 .child(
-                    Presence::new(current.map(|toast| {
-                        let id = toast.id;
-                        rect().key(id).child(ToastView { toast, queue })
-                    }))
+                    Presence::new(
+                        toast.map(|toast| rect().key(toast.id).child(ToastView { toast, queue })),
+                    )
                     .transition(transition),
-                ),
-        )
+                )
+        });
+        rect().expanded().child(self.0.clone()).children(places)
     }
 }
 
@@ -144,22 +167,98 @@ impl Component for ToastView {
                     queue.dismiss(id);
                 })
         });
+        let secondary = Palette::current().secondary_label;
         HStack::new()
             .max_width(Size::px(480.0))
+            .on_global_key_down(move |event: Event<KeyboardEventData>| {
+                if event.key == Key::Named(NamedKey::Escape) {
+                    queue.dismiss(id);
+                }
+            })
             .cross_align(Alignment::Center)
             .spacing(12.0)
             .padding(Gaps::new(8.0, 10.0, 8.0, 16.0))
             .a11y_role(AccessibilityRole::Status)
             .a11y_alt(self.toast.title.clone())
             .on_hover(move |hovered| is_hovered.set(hovered))
-            .child(Text::new(self.toast.title.clone()).font(BODY).line_limit(2))
+            .child(
+                // What the paddings, the gaps, the buttons and the widest title of one leave of the 480 points.
+                Text::new(self.toast.title.clone())
+                    .max_width(Size::px(if button.is_some() { 340.0 } else { 418.0 }))
+                    .font(BODY)
+                    .font_feature(("tnum", 1))
+                    .line_limit(2),
+            )
             .maybe_child(button)
             .child(
                 Button::new("Dismiss")
-                    .label(|| SystemImage::new("xmark"))
+                    .label(move || SystemImage::new("xmark").color(secondary))
                     .style(ButtonStyle::borderless)
+                    .style(|style| ButtonStyle {
+                        padding_x: 0.0,
+                        ..style
+                    })
+                    .width(Size::px(24.0))
                     .on_press(move |_| queue.dismiss(id)),
             )
             .glass_effect(Glass::REGULAR, Shape::Capsule)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use bk::testing::TestWindow;
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::controls::testing::settle;
+
+    thread_local!(static QUEUE: RefCell<Option<ToastQueue>> = const { RefCell::new(None) });
+
+    #[derive(PartialEq)]
+    struct Page;
+
+    impl Component for Page {
+        fn render(&self) -> impl IntoElement {
+            QUEUE.set(Some(use_toasts()));
+            rect()
+        }
+    }
+
+    fn titles(window: &TestWindow) -> Vec<String> {
+        window.runner.run_in(|| {
+            let queue = QUEUE.with_borrow(|queue| queue.expect("the page has a queue"));
+            queue
+                .0
+                .peek()
+                .iter()
+                .map(|toast| toast.title.clone())
+                .collect()
+        })
+    }
+
+    #[test]
+    fn an_urgent_toast_goes_first_and_escape_dismisses_only_the_one_on_screen() {
+        let app = Application::new("local.toasts").window("Toasts", || Toasts(Page.into_element()));
+        let mut window = TestWindow::new(app, Size2D::new(600.0, 400.0));
+        let toast = |id, title: &str| Toast {
+            id,
+            title: title.into(),
+            button: None,
+        };
+        window.runner.run_in(|| {
+            let queue = QUEUE.with_borrow(|queue| queue.expect("the page has a queue"));
+            queue.show_toast(toast(901, "first"));
+            queue.show_toast(toast(902, "second"));
+            queue.interrupt(toast(903, "urgent"));
+            queue.show_toast(toast(901, "first again"));
+        });
+        settle(&mut window);
+        assert_eq!(titles(&window), ["urgent", "first again", "second"]);
+        window.runner.press_key(Key::Named(NamedKey::Escape));
+        settle(&mut window);
+        assert_eq!(titles(&window), ["first again", "second"]);
     }
 }
