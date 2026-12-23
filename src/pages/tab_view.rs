@@ -31,10 +31,9 @@ impl Component for TabViewPage {
         )
         .note(
             "Every tab is a window, so dragging, detaching and the tab overview come from macOS. The \
-            kit opens the tabs, and the page gives them their looks, places and pins through AppKit. \
-            The native tab bar has no pinned tabs and its context menu is closed to apps. Pinning is \
-            built here, and the actions are in the Tab menu, the toolbar and the page's context menu. \
-            The kit's pages take dropped files but no dropped text.",
+            native tab bar has no pinned tabs, and its context menu is closed to apps. Pinning is built \
+            here through AppKit, the actions are in the Tab menu, the toolbar and the page's context \
+            menu, and the page takes files but no text.",
         )
         .child(run_demo_button("Run the Demo", move |_| open.open(WINDOW)))
     }
