@@ -7,7 +7,7 @@ use bk::animation::use_reduced_motion;
 use bk::glass_container::GlassContainer;
 use bk::prelude::*;
 use skia_safe::Rect as SkRect;
-use torin::prelude::{Content, Position};
+use torin::prelude::{Area, Content, Position};
 
 mod bubble;
 mod composer;
@@ -78,13 +78,14 @@ impl Component for MessagesDemo {
             }),
         });
         let mut is_narrow = use_state(|| false);
-        let mut size_of_detail = use_state(|| (0.0f32, 0.0f32));
+        let mut area_of_detail = use_state(Area::default);
 
         let name = store.read().selection;
         let is_still = *use_reduced_motion().read();
         let effect = store.read().screen_effect.filter(|_| !is_still);
         let zoom = use_zoom(&director, returning);
-        let size = *size_of_detail.read();
+        let area = *area_of_detail.read();
+        let size = (area.width(), area.height());
         // There all the time: a glass that is made for an effect takes away its first quarter of a second.
         let overlay = {
             let views = rect()
@@ -97,6 +98,7 @@ impl Component for MessagesDemo {
                     place: place.clone(),
                     number,
                     share,
+                    origin: (area.min_x(), area.min_y()),
                     top: TITLE_BAR,
                 }))
                 .maybe_child(effect.map(|(effect, play)| {
@@ -120,7 +122,7 @@ impl Component for MessagesDemo {
             .expanded()
             .content(Content::Flex)
             .on_sized(move |event: Event<SizedEventData>| {
-                size_of_detail.set_if_modified((event.area.width(), event.area.height()));
+                area_of_detail.set_if_modified(event.area);
             })
             .background(bk::theme::color(Palette::current().content_background))
             .child(TitleBar(store))
@@ -405,6 +407,8 @@ impl Component for ConversationRow {
                     .child(
                         rect()
                             .width(Size::flex(1.0))
+                            // SwiftUI's stack keeps its spacing before the empty spacer, too.
+                            .padding((0.0, 4.0, 0.0, 0.0))
                             // Always the room of two lines.
                             .height(Size::px(2.0 * CALLOUT.line_height as f32))
                             .child(summary_view.content_transition(ContentTransition::Opacity)),

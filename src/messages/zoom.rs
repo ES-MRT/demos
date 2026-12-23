@@ -58,6 +58,8 @@ pub struct Zoom {
     pub place: Place,
     pub number: u64,
     pub share: f32,
+    /// Where the conversation begins in the window. Its glass draws in a layer of its own, which counts from here.
+    pub origin: (f32, f32),
     /// The title bar, which the dark covers and the picture does not.
     pub top: f32,
 }
@@ -67,6 +69,7 @@ impl Component for Zoom {
         let is_open = self.director.store.read().zoomed.is_some();
         let (director, frame) = (self.director.clone(), self.place.frame.clone());
         let (number, share, top) = (self.number, self.share, self.top);
+        let (left, above) = self.origin;
         rect()
             .expanded()
             .maybe(is_open, |view| {
@@ -80,12 +83,8 @@ impl Component for Zoom {
             .child(CanvasView::new(
                 u64::from(share.to_bits()),
                 move |context: &mut CanvasContext| {
-                    // The picture's own place counts from the window's corner.
                     let canvas = context.canvas;
-                    let window = canvas.local_to_device_as_3x3().map_point((0.0, 0.0));
-                    let home = frame
-                        .get()
-                        .with_offset((-window.x / context.scale, -window.y / context.scale));
+                    let home = frame.get().with_offset((-left, -above));
                     draw(
                         canvas,
                         number,
