@@ -260,13 +260,19 @@ impl Component for IdeaPage {
             rect().spacing(10.0)
         };
         let controls = controls.cross_align(Alignment::Center);
-        // Labels on glass are black or white.
+        // Labels on glass are black or white, and the accent of an inactive window is their shade.
+        let label = match bk::theme::resolved().scheme.is_dark() {
+            true => GLASS_CONTROL.ink_dark,
+            false => GLASS_CONTROL.ink_light,
+        };
+        let system = Palette::system();
         let palette = Palette {
-            label: match bk::theme::resolved().scheme.is_dark() {
-                true => GLASS_CONTROL.ink_dark,
-                false => GLASS_CONTROL.ink_light,
+            label,
+            accent: match is_window_active() {
+                true => system.accent,
+                false => Rgba { a: 0.18, ..label },
             },
-            ..Palette::system()
+            ..system
         };
         rect()
             .expanded()

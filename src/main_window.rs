@@ -90,8 +90,17 @@ pub fn main_window() -> Element {
                 .child(Toasts(current.content())),
         );
 
-    SplitView::new(sidebar, detail)
-        .sidebar_width(230.0)
+    let mut is_narrow = use_state(|| false);
+    rect()
+        .expanded()
+        .on_sized(move |event: Event<SizedEventData>| {
+            is_narrow.set_if_modified(event.area.width() <= 600.0)
+        })
+        .child(
+            SplitView::new(sidebar, detail)
+                .sidebar_width(230.0)
+                .sidebar_visible(!*is_narrow.read()),
+        )
         .into_element()
 }
 
