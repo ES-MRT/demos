@@ -50,23 +50,7 @@ pub fn main_window() -> Element {
             lights_gap: style.lights_gap + 8.0,
             ..style
         })
-        .searchable(
-            rect()
-                .width(Size::fill())
-                .padding((0.0, 0.0, 8.0, 0.0))
-                .child(
-                    SearchField::new(search, "Find pages")
-                        .style(move |style| SearchFieldStyle {
-                            height: 29.0,
-                            background: match is_active {
-                                true => style.background,
-                                false => ink(0.03, 0.124),
-                            },
-                            ..style
-                        })
-                        .focused(find, ()),
-                ),
-        )
+        .searchable(SearchField::new(search, "Find pages").focused(find, ()))
         .maybe_child(
             groups
                 .is_empty()
