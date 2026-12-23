@@ -10,7 +10,7 @@ use skia_safe::{Paint, PathBuilder};
 use torin::prelude::Position;
 
 use super::split_views::{Unavailable, under_bar, window_page};
-use crate::layout::is_window_active;
+use crate::layout::{SelectableRows, is_window_active};
 
 /// Under this width the kit's split view needs its sidebar over the detail.
 const COLUMNS_FIT: f32 = 600.0;
@@ -299,14 +299,22 @@ impl Component for SidebarStyleDemo {
                         lights_gap: style.lights_gap - 10.0,
                         ..style
                     })
-                    .children(ITEMS.map(|item| {
-                        SidebarItem::new(format!("Item {item}"))
-                            .tag(selection, item)
-                            .style(|style| SidebarItemStyle {
-                                height: 32.0,
-                                ..style
+                    .child(SelectableRows {
+                        selection,
+                        items: Callback::new(|()| ITEMS.collect()),
+                        id: Callback::new(|_| ""),
+                        rows: ITEMS
+                            .map(|item| {
+                                SidebarItem::new(format!("Item {item}"))
+                                    .tag(selection, item)
+                                    .style(|style| SidebarItemStyle {
+                                        height: 32.0,
+                                        ..style
+                                    })
+                                    .into_element()
                             })
-                    })),
+                            .collect(),
+                    }),
                 under_bar(
                     // As low as a bar without a toolbar, which the kit draws with room for the lights before its title.
                     rect()

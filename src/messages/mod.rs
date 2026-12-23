@@ -23,7 +23,7 @@ mod store;
 mod zoom;
 
 use crate::launch::argument;
-use crate::layout::is_window_active;
+use crate::layout::{SelectableRows, is_window_active};
 use crate::main_window::SidebarToggle;
 use crate::pages::avatar::Avatar;
 use crate::pages::split_views::is_escape;
@@ -152,7 +152,15 @@ impl Component for MessagesDemo {
             .child(
                 Sidebar::new()
                     .traffic_lights(!cfg!(target_os = "macos"))
-                    .child(People { store, selection }),
+                    .child(SelectableRows {
+                        selection,
+                        items: Callback::new(move |()| {
+                            let store = store.peek();
+                            store.conversations.iter().map(|talk| talk.name).collect()
+                        }),
+                        id: Callback::new(|_| ""),
+                        rows: vec![People { store, selection }.into_element()],
+                    }),
             )
             .child(
                 rect()

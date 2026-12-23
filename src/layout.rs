@@ -2,8 +2,10 @@
 
 use bk::adornments::Link;
 use bk::prelude::*;
+use bk::sidebar::is_emphasized;
 use bk::views::group::GroupBox;
 use ctdesign::GLASS_CONTROL;
+use freya_core::accessibility::tree::ACCESSIBILITY_ROOT_ID;
 use torin::prelude::{Content, Gaps, Position};
 
 use crate::page::Page;
@@ -449,4 +451,86 @@ fn open_url(url: &str) {
 /// Whether the window is the active one: the kit gives an inactive window a grey accent.
 pub fn is_window_active() -> bool {
     Palette::current().accent == Palette::system().accent
+}
+
+/// The rows of a `List(selection:)` in a sidebar: the arrow keys move its selection.
+#[derive(Clone, PartialEq)]
+pub struct SelectableRows<T: 'static> {
+    pub selection: State<T>,
+    pub items: Callback<(), Vec<T>>,
+    /// The `.id` of an item's row, which scrolls into view.
+    pub id: Callback<T, &'static str>,
+    pub rows: Vec<Element>,
+}
+
+impl<T: Clone + PartialEq + 'static> Component for SelectableRows<T> {
+    fn render(&self) -> impl IntoElement {
+        let list = use_consume::<ScrollController>();
+        let is_emphasized = is_emphasized();
+        let (mut selection, items, id) = (self.selection, self.items.clone(), self.id.clone());
+        let step = Callback::new(move |event: Event<KeyboardEventData>| {
+            let down = match event.key {
+                Key::Named(NamedKey::ArrowDown) => true,
+                Key::Named(NamedKey::ArrowUp) => false,
+                _ => return,
+            };
+            // Or the list scrolls.
+            event.stop_propagation();
+            let next = neighbour(&items.call(()), &selection.peek(), down);
+            if let Some(next) = next {
+                list.scroll_to(
+                    ScrollPosition::id(id.call(next.clone()), None),
+                    Animation::None,
+                );
+                selection.set(next);
+            }
+        });
+        let global_step = step.clone();
+        rect()
+            .width(Size::fill())
+            // A clicked row keeps the focus, and with it a ring that a SwiftUI list does not draw.
+            .on_pointer_press(|_| {
+                // Not `request_focus`: in a quick click the row has asked for the focus and does not have it yet.
+                Platform::get()
+                    .current_window()
+                    .send(UserEvent::FocusAccessibilityNode(
+                        AccessibilityFocusStrategy::Node(ACCESSIBILITY_ROOT_ID),
+                    ));
+            })
+            .on_key_down(move |event| step.call(event))
+            .on_global_key_down(move |event| {
+                if is_emphasized && ACCESSIBILITY_ROOT_ID.is_focused() {
+                    global_step.call(event);
+                }
+            })
+            .children(self.rows.clone())
+    }
+}
+
+fn neighbour<T: Clone + PartialEq>(items: &[T], current: &T, down: bool) -> Option<T> {
+    let next = match items.iter().position(|item| item == current) {
+        Some(at) if down => at + 1,
+        Some(at) => at.checked_sub(1)?,
+        // A search can hide the selected row.
+        None if down => 0,
+        None => items.len().checked_sub(1)?,
+    };
+    items.get(next).cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::neighbour;
+
+    #[test]
+    fn the_arrows_stop_at_the_ends_and_enter_a_list_that_hides_the_selection() {
+        let items = ["a", "b", "c"];
+        assert_eq!(neighbour(&items, &"a", true), Some("b"));
+        assert_eq!(neighbour(&items, &"b", false), Some("a"));
+        assert_eq!(neighbour(&items, &"c", true), None);
+        assert_eq!(neighbour(&items, &"a", false), None);
+        assert_eq!(neighbour(&items, &"z", true), Some("a"));
+        assert_eq!(neighbour(&items, &"z", false), Some("c"));
+        assert_eq!(neighbour(&[], &"z", false), None);
+    }
 }

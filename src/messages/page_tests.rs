@@ -95,3 +95,15 @@ fn another_conversation_opens_and_a_narrow_window_has_no_list() {
     write(&mut narrow, "narrow");
     assert!(place(&narrow, "Jonas Berg").is_none());
 }
+
+#[test]
+fn an_arrow_opens_the_next_conversation_whose_field_takes_the_focus() {
+    let mut window = open(900.0);
+    // From the field, which has the focus.
+    click(&mut window, "Mara Okafor, ");
+    for _ in 0..2 {
+        window.runner.press_key(Key::Named(NamedKey::ArrowDown));
+        window.runner.poll(FRAME, FRAME * 60);
+        assert!(place(&window, "Jonas Berg: Eleven").is_some());
+    }
+}

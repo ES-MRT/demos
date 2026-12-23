@@ -9,7 +9,7 @@ use torin::prelude::Position;
 
 use crate::commands::{FIND_PAGES, use_commands};
 use crate::launch::argument;
-use crate::layout::is_window_active;
+use crate::layout::{SelectableRows, is_window_active};
 use crate::page::{DemoWindow, Page, matching};
 use crate::pages::style_windows::{StripeBar, is_development};
 
@@ -72,29 +72,40 @@ pub fn main_window() -> Element {
                 .is_empty()
                 .then(|| ContentUnavailableView::search(&search.read())),
         )
-        .children(groups.into_iter().map(|(title, pages)| {
-            let items = pages
+        .child(SelectableRows {
+            selection: page,
+            items: Callback::new(move |()| {
+                let groups = matching(&search.peek());
+                groups.into_iter().flat_map(|(_, pages)| pages).collect()
+            }),
+            id: Callback::new(|page: Page| page.title()),
+            rows: groups
                 .into_iter()
-                .map(move |item| rect().key(item).child(Row { item, page }).into_element());
-            match title {
-                Some(title) => SidebarSection::new(title)
-                    .style(move |style| SidebarSectionStyle {
-                        title: match is_active {
-                            true => style.title,
-                            false => ink(0.314, 0.234),
-                        },
-                        ..style
-                    })
-                    .children(items)
-                    .key(title)
-                    .into_element(),
-                None => rect()
-                    .width(Size::fill())
-                    .padding((0.0, 0.0, 12.0, 0.0))
-                    .children(items)
-                    .into_element(),
-            }
-        }));
+                .map(|(title, pages)| {
+                    let items = pages
+                        .into_iter()
+                        .map(move |item| rect().key(item).child(Row { item, page }).into_element());
+                    match title {
+                        Some(title) => SidebarSection::new(title)
+                            .style(move |style| SidebarSectionStyle {
+                                title: match is_active {
+                                    true => style.title,
+                                    false => ink(0.314, 0.234),
+                                },
+                                ..style
+                            })
+                            .children(items)
+                            .key(title)
+                            .into_element(),
+                        None => rect()
+                            .width(Size::fill())
+                            .padding((0.0, 0.0, 12.0, 0.0))
+                            .children(items)
+                            .into_element(),
+                    }
+                })
+                .collect(),
+        });
 
     let sidebar = rect().expanded().child(sidebar).child(
         rect()
@@ -316,4 +327,52 @@ fn ink(light: f32, dark: f32) -> StateValue<ShapeStyle> {
         a: if label.r > 0.5 { dark } else { light },
         ..label
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bk::testing::TestWindow;
+
+    use super::*;
+
+    #[test]
+    fn the_arrows_open_the_next_pages_and_show_their_rows() {
+        const FRAME: Duration = Duration::from_millis(16);
+        let app = Application::new("local.bk-demo.test").window("BK-Demo", main_window);
+        let mut window = TestWindow::new(app, Size2D::new(1000.0, 720.0));
+        window.runner.poll_n(FRAME, 12);
+        let row = |window: &TestWindow, page: Page| {
+            let areas = window.runner.find_many(|node, element| {
+                let accessibility = element.accessibility();
+                let builder = &accessibility.builder;
+                (builder.role() == AccessibilityRole::ListItem
+                    && builder.label() == Some(page.title()))
+                .then(|| (node.layout().area, builder.is_selected() == Some(true)))
+            });
+            areas[0]
+        };
+        let (welcome, is_selected) = row(&window, Page::Welcome);
+        assert!(is_selected);
+        window
+            .runner
+            .click_cursor(welcome.center().to_f64().to_tuple());
+        window.runner.poll_n(FRAME, 12);
+        let pages: Vec<Page> = matching("")
+            .into_iter()
+            .flat_map(|(_, pages)| pages)
+            .collect();
+        // The title bar of the test window grows with the button of the pages after these.
+        let last = pages.iter().position(|page| *page == Page::Animations);
+        for page in &pages[1..=last.unwrap()] {
+            window.runner.press_key(Key::Named(NamedKey::ArrowDown));
+            window.runner.poll_n(FRAME, 12);
+            let (area, is_selected) = row(&window, *page);
+            assert!(is_selected, "{}", page.title());
+            assert!(area.max_y() <= 720.0, "{} is below", page.title());
+        }
+        std::fs::create_dir_all("build/art").unwrap();
+        window.runner.render_to_file("build/art/arrows.png");
+    }
 }
