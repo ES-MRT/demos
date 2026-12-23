@@ -12,6 +12,7 @@ enum DemoPage: String, CaseIterable, Identifiable {
     case livingGradient, lightTable, foilCard, ditheredGlobe
     case fluidInk, dust, stickerPeel, particleLife, liquidSwipe
     case textFlow, flapBoard, magneticType
+    case messages
 
     struct Group: Identifiable {
         let title: String?
@@ -30,6 +31,7 @@ enum DemoPage: String, CaseIterable, Identifiable {
         Group(title: "Color and Light", pages: [.livingGradient, .lightTable, .foilCard, .ditheredGlobe]),
         Group(title: "Matter", pages: [.fluidInk, .dust, .stickerPeel, .particleLife, .liquidSwipe]),
         Group(title: "Type", pages: [.textFlow, .flapBoard, .magneticType]),
+        Group(title: "Mini Apps", pages: [.messages]),
     ]
 
     /// Groups whose pages match the search text; empty groups are left out.
@@ -79,6 +81,7 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .textFlow: "Text Flow"
         case .flapBoard: "Flap Board"
         case .magneticType: "Magnetic Type"
+        case .messages: "Messages"
         }
     }
 
@@ -117,6 +120,7 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .textFlow: "text.justify.left"
         case .flapBoard: "airplane.departure"
         case .magneticType: "textformat.size"
+        case .messages: "bubble.left.and.bubble.right"
         }
     }
 
@@ -155,6 +159,7 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .textFlow: "A page of text that makes room for whatever moves through it."
         case .flapBoard: "The clattering board of an old station."
         case .magneticType: "Letters that grow bold as the pointer comes near."
+        case .messages: "A conversation in which every bubble has a way to arrive."
         }
     }
 
@@ -193,19 +198,21 @@ enum DemoPage: String, CaseIterable, Identifiable {
         case .textFlow: TextFlowPage()
         case .flapBoard: FlapBoardPage()
         case .magneticType: MagneticTypePage()
+        case .messages: MessagesPage()
         }
     }
 }
 
 /// Demos that need a window of their own. Open one with `openWindow(value:)`.
 enum DemoWindow: String, Codable {
-    case navigationView, navigationSplit, overlaySplit, viewSwitcher, multiLayout, styleClasses
+    case navigationView, navigationSplit, overlaySplit, viewSwitcher, multiLayout, styleClasses, messages
 
     var size: CGSize {
         switch self {
         case .navigationView: CGSize(width: 480, height: 420)
         case .navigationSplit, .overlaySplit, .viewSwitcher: CGSize(width: 680, height: 480)
         case .multiLayout, .styleClasses: CGSize(width: 800, height: 640)
+        case .messages: CGSize(width: 900, height: 640)
         }
     }
 
@@ -217,6 +224,7 @@ enum DemoWindow: String, Codable {
         case .viewSwitcher: ViewSwitcherDemo()
         case .multiLayout: MultiLayoutDemo()
         case .styleClasses: StyleClassesDemo()
+        case .messages: MessagesDemo()
         }
     }
 }

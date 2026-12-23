@@ -35,6 +35,7 @@ swift test --cache-path .build/cache
 
 - `Sources/SwiftDemo`: the app, the shared page layout, toasts and the tab windows
 - `Sources/SwiftDemo/Pages`: one file per page
+- `Sources/SwiftDemo/Messages`: the Messages mini app; `-window messages -play slam` plays an effect after launch
 - `docs/INVENTORY.md`: every feature of Adwaita Demo and how it is covered here
 - `docs/MAPPING.md`: each Adwaita element, its macOS element and Apple's documentation for it
 - `tools/make-icon.swift`: draws the app icon
