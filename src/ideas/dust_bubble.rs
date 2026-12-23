@@ -1,13 +1,13 @@
 //! The messages of the Dust page and the pictures of their bubbles. The list shows the same picture that the dust is
 //! made of, so the one can take the place of the other unseen.
 
+use bk::canvas::{ResolvedText, SystemFont};
 use bk::prelude::*;
 use skia_safe::{Canvas, Color4f, Image, Paint, PathBuilder, Rect};
 
 use super::picture::{
     capsule, circle, linear, opacity, picture, radial, rgb, rgba, rounded, solid,
 };
-use super::text_block::TextLook;
 
 pub enum Content {
     Text(&'static str),
@@ -85,7 +85,15 @@ pub fn bubble(message: &Message, look: Look) -> Option<Bubble> {
         (false, true) => opacity(rgb(1.0, 1.0, 1.0), 0.85),
         (false, false) => opacity(rgb(0.0, 0.0, 0.0), 0.85),
     };
-    let title = TextLook::new(15.0, 400, ink);
+    let resolve = |font: SystemFont, text: &str, width: f32| {
+        let mut text = font.resolve(text, width);
+        text.width = text.width.ceil();
+        text
+    };
+    let title = |text: &str| resolve(SystemFont::new(15.0), text, look.room - 28.0);
+    let write = |canvas: &Canvas, text: &ResolvedText, at: (f32, f32)| {
+        text.draw(canvas, at, &solid(ink));
+    };
     let make = |width: f32, height: f32, draw: &dyn Fn(&Canvas)| {
         let whole = |length: f32| (length * look.scale).ceil() / look.scale;
         let (width, height) = (whole(width), whole(height));
@@ -103,21 +111,21 @@ pub fn bubble(message: &Message, look: Look) -> Option<Bubble> {
     };
     match message.content {
         Content::Text(text) => {
-            let text = title.block(text, look.room - 28.0)?;
+            let text = title(text);
             make(text.width + 28.0, text.height + 18.0, &|canvas| {
-                text.draw(canvas, (14.0, 9.0));
+                write(canvas, &text, (14.0, 9.0));
             })
         }
         Content::Picture(caption) => {
             let width = look.room.min(330.0);
-            let caption = title.block(caption, look.room - 28.0)?;
+            let caption = title(caption);
             let whole = width.max(caption.width + 28.0);
             make(whole, 190.0 + caption.height + 18.0, &|canvas| {
                 canvas.save();
                 canvas.clip_rect(Rect::from_wh(width, 190.0), None, true);
                 ridge(canvas, width, 190.0);
                 canvas.restore();
-                caption.draw(canvas, (14.0, 199.0));
+                write(canvas, &caption, (14.0, 199.0));
             })
         }
         Content::Voice { seconds } => {
@@ -126,9 +134,8 @@ pub fn bubble(message: &Message, look: Look) -> Option<Bubble> {
                 false => rgb(1.0, 0.176, 0.333),
             };
             let time = format!("{}:{:02}", seconds / 60, seconds % 60);
-            let mut callout = TextLook::new(12.0, 400, ink);
-            callout.has_even_digits = true;
-            let time = callout.block(&time, f32::INFINITY)?;
+            let callout = SystemFont::new(12.0).monospaced_digit();
+            let time = resolve(callout, &time, f32::INFINITY);
             let wave = Symbol::Named("waveform.circle.fill");
             let wave = bk::symbol::Image::system(wave)
                 .font_size(30.0)
@@ -150,7 +157,7 @@ pub fn bubble(message: &Message, look: Look) -> Option<Bubble> {
                     canvas.draw_path(&shape, &solid(opacity(pink, played)));
                 }
                 let top = ((height - time.height) / 2.0).ceil();
-                time.draw(canvas, (width - 12.0 - time.width, top));
+                write(canvas, &time, (width - 12.0 - time.width, top));
             })
         }
     }

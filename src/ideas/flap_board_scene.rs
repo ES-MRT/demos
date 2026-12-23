@@ -4,7 +4,7 @@ use std::ffi::c_void;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use bk::canvas::{CanvasContext, Drawing};
+use bk::canvas::{CanvasContext, Drawing, SystemFont};
 use bk::shader::{ShaderFunction, sampler};
 use skia_safe::gradient::{Colors, Gradient, Interpolation, shaders};
 use skia_safe::{
@@ -14,7 +14,6 @@ use skia_safe::{
 };
 
 use super::flap_board_clatter::Clatter;
-use crate::system_type::{Face, Glyphs};
 
 /// The flaps of one cell in the order they hang on its drum. A drum turns only one way.
 const DRUM: &str = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-/&+()#🟥🟧🟨🟩🟦🟪⬜";
@@ -374,12 +373,14 @@ const LETTER: Size = Size::new(128.0, 200.0);
 fn letters() -> Option<Vec<Image>> {
     let size = (LETTER.width as i32 * 8, LETTER.height as i32 * 8);
     let mut surface = surfaces::raster_n32_premul(size)?;
-    let font = Face::Sans.font(152.0, &[(b"opsz", 96.0), (b"wdth", 60.0), (b"wght", 650.0)]);
-    let cap = font.font.metrics().1.cap_height;
+    let font = SystemFont::new(152.0)
+        .axis(b"wdth", 60.0)
+        .axis(b"wght", 650.0);
+    let cap = font.font().metrics().1.cap_height;
     let mut paint = Paint::new(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
     paint.set_anti_alias(true);
     for (index, character) in DRUM.chars().enumerate().take(FLAPS - PAINTS) {
-        let line = Glyphs::new(character.encode_utf8(&mut [0; 4]), &font);
+        let line = font.resolve(character.encode_utf8(&mut [0; 4]), f32::INFINITY);
         // Wide letters are drawn narrower, as on the real flaps.
         let squeeze = (LETTER.width * 0.86 / line.width.max(1.0)).min(1.0);
         let canvas = surface.canvas();
@@ -389,7 +390,7 @@ fn letters() -> Option<Vec<Image>> {
             (index / 8) as f32 * LETTER.height + (LETTER.height + cap) / 2.0,
         ));
         canvas.scale((squeeze, 1.0));
-        line.draw(canvas, Point::default(), &font, &paint);
+        line.draw(canvas, (0.0, -line.baseline), &paint);
         canvas.restore();
     }
     let mut levels = vec![surface.image_snapshot()];

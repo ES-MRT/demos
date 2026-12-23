@@ -2,13 +2,12 @@
 
 use std::f32::consts::TAU;
 
-use bk::canvas::{CanvasContext, Drawing};
+use bk::canvas::{CanvasContext, Drawing, SystemFont};
 use skia_safe::{
     Color4f, FontHinting, Matrix, Paint, Path, PathFillType, PathVerb, Point, Rect, Vector,
 };
 
 use crate::color_mix::mix;
-use crate::system_type::{Face, Glyphs, SystemFont};
 
 /// The corners sit where the system font's axes bend, so mixing them is close to the font's own result.
 const WEIGHTS: [f32; 3] = [1.0, 400.0, 1000.0];
@@ -36,8 +35,10 @@ impl Corners {
 }
 
 fn corner_font(weight: f32, width: f32) -> skia_safe::Font {
-    let axes = [(b"wght", weight), (b"wdth", width), (b"opsz", 96.0)];
-    let mut font = Face::Sans.font(1000.0, &axes).font;
+    let mut font = SystemFont::new(1000.0)
+        .axis(b"wght", weight)
+        .axis(b"wdth", width)
+        .font();
     font.set_hinting(FontHinting::None);
     font
 }
@@ -271,7 +272,7 @@ impl MagneticTypeScene {
     pub fn new() -> Self {
         Self {
             corners: Corners::new(),
-            note: Face::Sans.font(12.0, &[(b"opsz", 17.0), (b"wght", 590.0)]),
+            note: SystemFont::new(12.0).weight(600).monospaced_digit(),
             letters: Vec::new(),
             text: String::new(),
             mode: Mode::Swell,
@@ -490,9 +491,9 @@ impl Drawing for MagneticTypeScene {
             (format!("Width {}", peak.width as i32), 1.0),
         ];
         for (text, anchor) in notes {
-            let line = Glyphs::with_monospaced_digits(&text, &self.note);
+            let line = self.note.resolve(&text, f32::INFINITY);
             let x = MARGIN + (context.width - 2.0 * MARGIN - line.width) * anchor;
-            line.draw(context.canvas, Point::new(x, 25.0), &self.note, &paint);
+            line.draw(context.canvas, (x, 25.0 - line.baseline), &paint);
         }
     }
 }

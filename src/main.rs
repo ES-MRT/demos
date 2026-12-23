@@ -13,7 +13,6 @@ mod page;
 mod pages;
 mod shortcuts_window;
 mod swatch_picker;
-mod system_type;
 mod toasts;
 
 use bk::platform::WindowControls;

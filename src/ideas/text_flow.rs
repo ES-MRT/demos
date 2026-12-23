@@ -1,20 +1,20 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
-use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, SystemFont, use_drawing};
 use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::platform::Timers;
 use bk::prelude::*;
-use skia_safe::Point;
+use skia_safe::{Color4f, Point};
 use torin::prelude::{Content, Position};
 
 use super::fluid_ink::titled_button;
+use super::picture::solid;
 use super::text_flow_scene::{HEADLINE, HYPHEN_PLACE, PARAGRAPHS, QUOTE, TextFlowScene, paper};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::system_type::MonospacedDigits;
 
 pub const STUDY: Study = Study {
     page: Page::TextFlow,
@@ -185,9 +185,22 @@ impl Component for Effort {
             })
         });
         use_drop(move || timer.invalidate());
-        MonospacedDigits {
-            text: text.read().clone(),
-        }
+        let revision = use_hook(|| Rc::new(Cell::new(0)));
+        revision.set(revision.get() + 1);
+        let ink = Palette::current().secondary_label;
+        let line = SystemFont::new(13.0)
+            .monospaced_digit()
+            .resolve(&text.read(), f32::INFINITY);
+        rect()
+            .width(Size::px(line.width))
+            .height(Size::px(16.0))
+            .child(Canvas::new(
+                revision.get(),
+                move |context: &mut CanvasContext| {
+                    let ink = solid(Color4f::new(ink.r, ink.g, ink.b, ink.a));
+                    line.draw(context.canvas, (0.0, 12.5 - line.baseline), &ink);
+                },
+            ))
     }
 }
 

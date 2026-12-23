@@ -4,7 +4,7 @@ use std::f64::consts::PI;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bk::animation::Spring;
-use bk::canvas::{CanvasContext, Drawing};
+use bk::canvas::{CanvasContext, Drawing, SystemFont};
 use bk::prelude::{Symbol, SymbolWeight};
 use bk::shader::sampler;
 use skia_safe::{
@@ -13,7 +13,6 @@ use skia_safe::{
 };
 
 use super::picture::{Sprung, circle, line, linear, opacity, rgb, rgba, solid};
-use super::text_block::TextLook;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Side {
@@ -501,34 +500,33 @@ impl Place {
         let (x, spacing) = (margin, title * 0.02);
         let mut y = height * 0.07;
         let whole = |points: f32| (points * scale).round() / scale;
-        let mut write = |look: TextLook, text: &str, max_width: f32| {
-            if let Some(block) = look.block(text, max_width) {
-                // A view begins on a whole pixel.
-                block.draw(canvas, (whole(x), whole(y)));
-                y += block.height + spacing;
-            }
+        let ink = solid(self.ink);
+        let mut write = |font: SystemFont, text: &str, max_width: f32| {
+            let text = font.resolve(text, max_width);
+            // A view begins on a whole pixel.
+            text.draw(canvas, (whole(x), whole(y)), &ink);
+            y += text.height + spacing;
         };
         write(
-            TextLook {
-                has_even_digits: true,
-                ..TextLook::new((title * 0.13).max(13.0), 700, self.ink)
-            },
+            SystemFont::new((title * 0.13).max(13.0))
+                .weight(700)
+                .monospaced_digit(),
             &format!("0{number}"),
             room,
         );
-        let mut look = TextLook {
-            is_expanded: true,
-            tracking: -title * 0.015,
-            ..TextLook::new(title, 900, self.ink)
+        // `.width(.expanded)`.
+        let expanded = |size: f32| {
+            SystemFont::new(size)
+                .weight(900)
+                .axis(b"wdth", 132.0)
+                .tracking(-size * 0.015)
         };
         // `.minimumScaleFactor(0.5)`.
-        let natural = (look.block(self.title, f32::MAX)).map_or(0.0, |block| block.width);
+        let natural = expanded(title).resolve(self.title, f32::MAX).width.ceil();
         let factor = (room / natural.max(1.0)).clamp(0.5, 1.0);
-        look.size *= factor;
-        look.tracking *= factor;
-        write(look, self.title, f32::MAX);
+        write(expanded(title * factor), self.title, f32::MAX);
         write(
-            TextLook::new((title * 0.16).clamp(15.0, 24.0), 500, self.ink),
+            SystemFont::new((title * 0.16).clamp(15.0, 24.0)).weight(500),
             self.line,
             (title * 2.2).max(170.0).min(room),
         );

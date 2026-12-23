@@ -1,4 +1,4 @@
-use bk::canvas::{CanvasContext, Drawing};
+use bk::canvas::{CanvasContext, Drawing, FontDesign, SystemFont};
 use bk::prelude::{GradientStop, LinearGradient, Rgba};
 use bk::shader::{ShaderFunction, sampler};
 use skia_safe::vertices::{VertexMode, Vertices};
@@ -7,7 +7,7 @@ use skia_safe::{
     Path, PathBuilder, Point, Rect, Shader, TileMode, images,
 };
 
-use super::picture::{Design, Line, circle, line, opacity, rgb, solid};
+use super::picture::{circle, line, opacity, rgb, solid, write};
 
 const COLUMNS: usize = 5;
 const ROWS: usize = 4;
@@ -529,21 +529,18 @@ impl LivingGradientScene {
     fn draw_title(&self, canvas: &skia_safe::Canvas) {
         let title = |palette: usize, alpha: f32| {
             let name = PALETTES[palette].name;
-            let line = |size: f32| Line {
-                design: Design::Serif,
-                size,
-                weight: 400,
-                is_italic: false,
-                tracking: size * -0.0205,
-            };
+            let serif = |size: f32| SystemFont::new(size).design(FontDesign::Serif);
+            let natural = serif(60.0).resolve(name, f32::INFINITY).width;
             let room = (self.size.0 - 60.0).max(1.0);
-            let size = 60.0 * (room / line(60.0).width(name)).clamp(0.5, 1.0);
-            line(size).draw(
+            let size = 60.0 * (room / natural).clamp(0.5, 1.0);
+            let ink = solid(opacity(rgb(1.0, 1.0, 1.0), alpha));
+            write(
                 canvas,
                 name,
-                30.0,
-                22.0 + size * 0.95,
-                &solid(opacity(rgb(1.0, 1.0, 1.0), alpha)),
+                &serif(size),
+                (30.0, 22.0 + size * 0.95),
+                0.0,
+                &ink,
             );
         };
         let part = ease_in_out(self.title_time / 0.9);

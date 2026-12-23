@@ -1,17 +1,14 @@
-use std::cell::OnceCell;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::path::Path;
 
-use bk::canvas::{Canvas as CanvasView, CanvasContext};
+use bk::canvas::{Canvas as CanvasView, CanvasContext, FontDesign, SystemFont};
 use bk::menu::truncate_middle;
 use bk::platform::WindowControls;
 use bk::prelude::*;
-use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
 use skia_safe::gradient::{Colors, Gradient, Interpolation};
 use skia_safe::{
-    Canvas, Color, Color4f, Data, EncodedImageFormat, FilterMode, FontArguments, FontMgr,
-    FontStyle, FourByteTag, Image as SkImage, MipmapMode, Paint, Path as SkPath, Point, Rect,
-    SamplingOptions, TileMode, Typeface, shaders, surfaces,
+    Canvas, Color, Color4f, Data, EncodedImageFormat, FilterMode, Image as SkImage, MipmapMode,
+    Paint, Path as SkPath, Point, Rect, SamplingOptions, TileMode, shaders, surfaces,
 };
 
 use crate::controls::{BorderlessButton, NumberField, card, control_row, form_field, labeled};
@@ -280,15 +277,14 @@ impl Avatar {
             String::new()
         };
         if !initials.is_empty() {
-            let Some(typeface) = rounded_typeface(&initials) else {
-                return;
-            };
-            let mut font = skia_safe::Font::new(typeface, points);
-            font.set_subpixel(true);
-            let (width, _) = font.measure_str(&initials, None);
-            let (_, metrics) = font.metrics();
+            let font = SystemFont::new(points)
+                .weight(600)
+                .design(FontDesign::Rounded);
+            let text = font.resolve(&initials, f32::INFINITY);
+            let (_, metrics) = font.font().metrics();
             let baseline = (size - metrics.ascent - metrics.descent) / 2.0;
-            canvas.draw_str(&initials, ((size - width) / 2.0, baseline), &font, &ink);
+            let corner = ((size - text.width) / 2.0, baseline - text.baseline);
+            text.draw(canvas, corner, &ink);
             return;
         }
         let person = Image::system(Symbol::Named("person.fill"))
@@ -314,40 +310,6 @@ impl Avatar {
 fn is_dark() -> bool {
     let label = Palette::current().label;
     label.r > 0.5
-}
-
-/// SF Pro Rounded where the system has it, else a semibold sans that can write `text`.
-fn rounded_typeface(text: &str) -> Option<Typeface> {
-    thread_local!(static ROUNDED: OnceCell<Option<Typeface>> = const { OnceCell::new() });
-    const SEMIBOLD: f32 = 600.0;
-    let rounded = ROUNDED.with(|rounded| {
-        rounded
-            .get_or_init(|| {
-                let bytes = std::fs::read("/System/Library/Fonts/SFNSRounded.ttf").ok()?;
-                let face = FontMgr::default().new_from_data(Data::new_copy(&bytes), None)?;
-                let weight = [Coordinate {
-                    axis: FourByteTag::from_chars('w', 'g', 'h', 't'),
-                    value: SEMIBOLD,
-                }];
-                face.clone_with_arguments(&FontArguments::new().set_variation_design_position(
-                    VariationPosition {
-                        coordinates: &weight,
-                    },
-                ))
-            })
-            .clone()
-    });
-    let first = text.chars().next()? as i32;
-    rounded
-        .filter(|face| face.unichar_to_glyph(first) != 0)
-        .or_else(|| {
-            let style = FontStyle::new(
-                600.into(),
-                skia_safe::font_style::Width::NORMAL,
-                skia_safe::font_style::Slant::Upright,
-            );
-            FontMgr::default().match_family_style_character("", style, &[], first)
-        })
 }
 
 /// The first letters of the first and the last word.

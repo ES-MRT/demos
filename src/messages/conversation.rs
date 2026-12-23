@@ -97,8 +97,8 @@ fn receipted(talk: &Conversation) -> Option<u64> {
 }
 
 fn measured(text: &str, width: f32, ink: skia_safe::Color4f) -> (f32, f32) {
-    words(text, 14.0, 400, ink, width)
-        .map_or((0.0, 17.0), |words| (words.block.width, words.block.height))
+    let words = words(text, 14.0, 400, ink, width);
+    (words.block.width, words.block.height)
 }
 
 /// The open conversation, made anew for each person.
@@ -333,7 +333,7 @@ impl Component for Row {
                 let room = (self.width - 2.0 * SIDE - 60.0).clamp(27.0, 420.0) - 26.0;
                 let words = words(text, 14.0, 400, look.ink(is_mine), room);
                 Body::Words {
-                    text: words.map(|words| (words, written.min(1.0))),
+                    text: Some((words, written.min(1.0))),
                     dots,
                     letters,
                     ink,

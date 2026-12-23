@@ -27,6 +27,5 @@ pub mod picture;
 mod sticker_art;
 pub mod sticker_peel;
 mod sticker_peel_scene;
-pub mod text_block;
 pub mod text_flow;
 mod text_flow_scene;

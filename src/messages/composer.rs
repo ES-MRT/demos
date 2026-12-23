@@ -49,7 +49,7 @@ impl Component for SendButton {
 /// The height of a field of one to five lines, `width` wide.
 fn field_height(text: &str, width: f32) -> f32 {
     let black = Color4f::new(0.0, 0.0, 0.0, 1.0);
-    let lines = words(text, 14.0, 400, black, width).map_or(1.0, |words| words.block.height / LINE);
+    let lines = words(text, 14.0, 400, black, width).block.height / LINE;
     lines.max(1.0) * LINE
 }
 

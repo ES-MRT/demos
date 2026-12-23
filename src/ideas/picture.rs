@@ -1,21 +1,14 @@
 //! What the card and the stickers share: drawing with SwiftUI's shapes, fonts and gradients, pictures made of it, and
 //! numbers on SwiftUI's springs.
 
-use std::cell::RefCell;
-use std::collections::HashMap;
-
 use bk::animation::Spring;
+use bk::canvas::SystemFont;
 use bk::shader::sampler;
 use skia_safe::canvas::SrcRectConstraint;
-use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
-use skia_safe::font_style::{Slant, Weight, Width};
 use skia_safe::gradient::{Colors, Gradient, Interpolation, shaders};
-use skia_safe::textlayout::{
-    FontCollection, Paragraph, ParagraphBuilder, ParagraphStyle, TextStyle, TypefaceFontProvider,
-};
 use skia_safe::{
-    Canvas, Color4f, FilterMode, FontArguments, FontMgr, FontStyle, FourByteTag, Image, Matrix,
-    Paint, Path, PathBuilder, Point, Rect, SamplingOptions, Shader, TileMode, paint, surfaces,
+    Canvas, Color4f, FilterMode, Image, Matrix, Paint, Path, PathBuilder, Point, Rect,
+    SamplingOptions, Shader, TileMode, paint, surfaces,
 };
 
 /// An sRGB colour from 0 to 1.
@@ -189,148 +182,18 @@ pub fn capsule(rect: Rect) -> Path {
     rounded(rect, [rect.width().min(rect.height()) / 2.0; 4])
 }
 
-/// `Font.Design`: the system's own faces, by the names that CoreText gives them.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Design {
-    Default,
-    Serif,
-    Rounded,
-}
-
-type Look = (Design, u32, i32, bool);
-
-thread_local! {
-    // Making one asks the font service of macOS for every family and waits for the answer.
-    static SYSTEM: FontMgr = FontMgr::default();
-    static FONTS: RefCell<HashMap<Look, FontCollection>> = RefCell::new(HashMap::new());
-}
-
-/// A line of text as SwiftUI sets it.
-pub struct Line {
-    pub design: Design,
-    pub size: f32,
-    pub weight: i32,
-    pub is_italic: bool,
-    /// `.tracking` plus the system's own at this size, which CoreText adds and Skia does not.
-    pub tracking: f32,
-}
-
-impl Line {
-    fn style(&self) -> FontStyle {
-        let slant = if self.is_italic {
-            Slant::Italic
-        } else {
-            Slant::Upright
-        };
-        FontStyle::new(Weight::from(self.weight), Width::NORMAL, slant)
-    }
-
-    fn load(&self) -> Option<FontCollection> {
-        let (own, common) = match self.design {
-            Design::Default => (".AppleSystemUIFont", "sans-serif"),
-            Design::Serif => (".AppleSystemUIFontSerif", "serif"),
-            Design::Rounded => (".AppleSystemUIFontRounded", "sans-serif"),
-        };
-        let style = self.style();
-        let system = SYSTEM.with(FontMgr::clone);
-        let face = [own, common]
-            .iter()
-            .find_map(|name| system.match_family_style(name, style))
-            .or_else(|| system.legacy_make_typeface(None, style))?;
-        // Skia keeps the face at one optical size. CoreText sets it to the size of the text.
-        let optical = [Coordinate {
-            axis: FourByteTag::from_chars('o', 'p', 's', 'z'),
-            value: self.size,
-        }];
-        let arguments = FontArguments::new().set_variation_design_position(VariationPosition {
-            coordinates: &optical,
-        });
-        let has_sizes = face
-            .variation_design_parameters()
-            .is_some_and(|axes| axes.iter().any(|axis| axis.tag == optical[0].axis));
-        let face = match face.clone_with_arguments(&arguments) {
-            Some(sized) if has_sizes => sized,
-            _ => face,
-        };
-        let mut faces = TypefaceFontProvider::new();
-        faces.register_typeface(face, Some("line"));
-        let mut fonts = FontCollection::new();
-        fonts.set_asset_font_manager(Some(faces.into()));
-        fonts.set_default_font_manager(system, None);
-        Some(fonts)
-    }
-
-    /// The same fonts every time: Skia keeps the letters of a typeface it has seen, and a title is drawn in each frame.
-    fn fonts(&self) -> Option<FontCollection> {
-        let look = (
-            self.design,
-            self.size.to_bits(),
-            self.weight,
-            self.is_italic,
-        );
-        FONTS.with_borrow_mut(|known| {
-            if !known.contains_key(&look) {
-                // A window that is dragged narrow asks for a new size at every step.
-                if known.len() > 32 {
-                    known.clear();
-                }
-                known.insert(look, self.load()?);
-            }
-            known.get(&look).cloned()
-        })
-    }
-
-    fn paragraph(&self, text: &str, paint: &Paint) -> Option<Paragraph> {
-        let fonts = self.fonts()?;
-        let mut look = TextStyle::new();
-        look.set_font_families(&["line"])
-            .set_font_style(self.style())
-            .set_font_size(self.size)
-            .set_letter_spacing(self.tracking)
-            .set_foreground_paint(paint);
-        let mut builder = ParagraphBuilder::new(&ParagraphStyle::new(), fonts);
-        builder.push_style(&look).add_text(text);
-        let mut paragraph = builder.build();
-        paragraph.layout(f32::INFINITY);
-        Some(paragraph)
-    }
-
-    /// The tracking after the last letter counts, as in SwiftUI.
-    pub fn width(&self, text: &str) -> f32 {
-        self.paragraph(text, &Paint::default())
-            .map_or(0.0, |paragraph| paragraph.max_intrinsic_width())
-    }
-
-    pub fn draw(&self, canvas: &Canvas, text: &str, x: f32, baseline: f32, paint: &Paint) {
-        self.place(canvas, text, x, 0.0, baseline, paint);
-    }
-
-    pub fn draw_centered(
-        &self,
-        canvas: &Canvas,
-        text: &str,
-        x: f32,
-        baseline: f32,
-        color: Color4f,
-    ) {
-        self.place(canvas, text, x, 0.5, baseline, &solid(color));
-    }
-
-    fn place(
-        &self,
-        canvas: &Canvas,
-        text: &str,
-        x: f32,
-        anchor: f32,
-        baseline: f32,
-        paint: &Paint,
-    ) {
-        if let Some(paragraph) = self.paragraph(text, paint) {
-            // Skia puts half of the tracking before a letter, SwiftUI all of it behind.
-            let left = x - paragraph.max_intrinsic_width() * anchor - self.tracking / 2.0;
-            paragraph.paint(canvas, (left, baseline - paragraph.alphabetic_baseline()));
-        }
-    }
+/// Writes one line of text on `baseline`, with `anchor` of its width to the left of `x`.
+pub fn write(
+    canvas: &Canvas,
+    text: &str,
+    font: &SystemFont,
+    (x, baseline): (f32, f32),
+    anchor: f32,
+    paint: &Paint,
+) {
+    let line = font.resolve(text, f32::INFINITY);
+    let corner = (x - line.width * anchor, baseline - line.baseline);
+    line.draw(canvas, corner, paint);
 }
 
 /// What `draw` draws in points, as a picture of `scale` pixels a point.

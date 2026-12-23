@@ -6,6 +6,7 @@ use std::f64::consts::PI;
 use std::rc::Rc;
 
 use bk::animation::{AnimatedPhase, UnitCurve};
+use bk::canvas::{ResolvedText, SystemFont};
 use bk::prelude::{Image, Palette, Rgba, Symbol, SymbolWeight};
 use skia_safe::canvas::SaveLayerRec;
 use skia_safe::{
@@ -18,7 +19,6 @@ use super::motion::{Dice, MINE, letter_offset};
 use super::store::{MessageEffect, Reaction, Receipt};
 use crate::color_mix::mix;
 use crate::ideas::picture::{circle, line, linear, opacity, rgb, rgba, rounded, solid};
-use crate::ideas::text_block::{Letter, TextBlock, TextLook};
 
 /// The room around a row in which its bubble may grow, turn and be pushed.
 pub const MARGIN: f32 = 140.0;
@@ -30,25 +30,24 @@ const WHITE: Color4f = rgb(1.0, 1.0, 1.0);
 /// `Color.pink`.
 pub const PINK: Rgba = Rgba::rgb8(0xff, 0x2d, 0x55);
 
-/// A text that is laid out, and its letters.
+/// A text that is laid out.
 pub struct Words {
-    pub block: TextBlock,
-    letters: Vec<Letter>,
+    pub block: ResolvedText,
     paint: Paint,
 }
 
 /// `text` in the system's face, laid out once for as long as it is in use.
-pub fn words(text: &str, size: f32, weight: i32, color: Color4f, width: f32) -> Option<Rc<Words>> {
+pub fn words(text: &str, size: f32, weight: i32, color: Color4f, width: f32) -> Rc<Words> {
     type Key = (String, [u32; 6], i32);
     thread_local!(static KNOWN: RefCell<HashMap<Key, Rc<Words>>> = RefCell::default());
     let parts = [size, color.r, color.g, color.b, color.a, width].map(f32::to_bits);
     let key = (text.to_owned(), parts, weight);
     if let Some(words) = KNOWN.with_borrow(|known| known.get(&key).cloned()) {
-        return Some(words);
+        return words;
     }
-    let mut block = TextLook::new(size, weight, color).block(text, width)?;
+    let mut block = SystemFont::new(size).weight(weight).resolve(text, width);
+    block.width = block.width.ceil();
     let words = Rc::new(Words {
-        letters: block.letters(),
         block,
         paint: solid(color),
     });
@@ -59,7 +58,7 @@ pub fn words(text: &str, size: f32, weight: i32, color: Color4f, width: f32) -> 
         }
         known.insert(key, words.clone());
     });
-    Some(words)
+    words
 }
 
 /// The colours of the conversation.
@@ -410,9 +409,8 @@ impl RowPainter {
     /// The button that plays the effect again, and whether you were read.
     fn draw_lines(&self, canvas: &Canvas, alpha: f32) {
         let (top, share) = self.replay;
-        if share > 0.0
-            && let Some(title) = words("Replay", 10.0, 500, self.look.tint, f32::INFINITY)
-        {
+        if share > 0.0 {
+            let title = words("Replay", 10.0, 500, self.look.tint, f32::INFINITY);
             layered(canvas, share * alpha, 0.0, || {
                 let left = if self.is_mine {
                     self.bubble.right - REPLAY.0
@@ -423,7 +421,7 @@ impl RowPainter {
                 let middle = Point::new(left + 5.5, top + REPLAY.1 / 2.0);
                 draw_symbol(canvas, symbol, middle, self.look.tint, self.backing);
                 let left = left + REPLAY.0 - title.block.width;
-                title.block.draw(canvas, (left, top));
+                title.block.draw(canvas, (left, top), &title.paint);
             });
         }
         for (receipt, share) in &self.receipts {
@@ -434,12 +432,11 @@ impl RowPainter {
                 self.look.secondary,
                 f32::INFINITY,
             );
-            let Some(title) = title else { continue };
             let left = self.bubble.right - title.block.width;
             let half = Point::new(title.block.width / 2.0, title.block.height / 2.0);
             let corner = Point::new(left, self.receipt_top);
             blur_replaced(canvas, *share, alpha, corner + half, || {
-                title.block.draw(canvas, corner);
+                title.block.draw(canvas, corner, &title.paint);
             });
         }
     }
@@ -468,12 +465,12 @@ impl Words {
         let Some((effect, time)) =
             effect.filter(|(effect, _)| MessageEffect::TEXT.contains(effect))
         else {
-            return self.block.draw(canvas, at);
+            return self.block.draw(canvas, at, &self.paint);
         };
-        for (index, letter) in self.letters.iter().enumerate() {
+        for (index, letter) in self.block.glyphs().enumerate() {
             let (x, y) = letter_offset(index, effect, time);
             let place = letter.at + Point::new(x as f32, y as f32);
-            canvas.draw_glyphs_at(&[letter.glyph], &[place][..], at, &letter.font, &self.paint);
+            canvas.draw_glyphs_at(&[letter.id], &[place][..], at, letter.font, &self.paint);
         }
     }
 }
@@ -493,7 +490,7 @@ mod tests {
     }
 
     fn row(text: &str, body: impl FnOnce(Rc<Words>) -> Body) -> RowPainter {
-        let words = words(text, 14.0, 400, WHITE, 394.0).unwrap();
+        let words = words(text, 14.0, 400, WHITE, 394.0);
         let (width, height) = (words.block.width + 26.0, words.block.height + 16.0);
         RowPainter {
             is_mine: true,

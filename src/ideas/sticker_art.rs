@@ -5,9 +5,11 @@ use skia_safe::{
     image_filters, paint,
 };
 
+use bk::canvas::{FontDesign, SystemFont};
+
 use super::picture::{
-    Design, Line, capsule, centered, circle, dashed, line, linear, opacity, picture, radial, rgb,
-    rounded, solid,
+    capsule, centered, circle, dashed, line, linear, opacity, picture, radial, rgb, rounded, solid,
+    write,
 };
 
 pub const NAMES: [&str; 7] = [
@@ -55,14 +57,14 @@ fn turned(canvas: &Canvas, degrees: f32, middle: (f32, f32), draw: impl FnOnce()
     canvas.restore();
 }
 
-fn rounded_text(size: f32, weight: i32, tracking: f32) -> Line {
-    Line {
-        design: Design::Rounded,
-        size,
-        weight,
-        is_italic: false,
-        tracking,
-    }
+fn rounded_text(size: f32, weight: i32) -> SystemFont {
+    SystemFont::new(size)
+        .weight(weight)
+        .design(FontDesign::Rounded)
+}
+
+fn write_centered(canvas: &Canvas, text: &str, font: SystemFont, baseline: f32, color: Color4f) {
+    write(canvas, text, &font, (MIDDLE, baseline), 0.5, &solid(color));
 }
 
 /// From the top of a shape to its bottom.
@@ -132,7 +134,7 @@ fn cassette(canvas: &Canvas) {
         let top = 80.5 + index as f32 * height;
         canvas.draw_rect(Rect::from_xywh(25.0, top, 120.0, height), &solid(color));
     }
-    rounded_text(13.0, 700, -0.0755).draw_centered(canvas, "night drive", MIDDLE, 65.0, INK);
+    write_centered(canvas, "night drive", rounded_text(13.0, 700), 65.0, INK);
     canvas.draw_path(&capsule(centered(MIDDLE, 88.0, 74.0, 26.0)), &solid(INK));
     for x in [MIDDLE - 20.5, MIDDLE + 20.5] {
         circle(
@@ -205,8 +207,8 @@ fn patch(canvas: &Canvas) {
         .line_to((20.0, 154.0))
         .detach();
     canvas.draw_path(&hill, &solid(night));
-    let motto = rounded_text(13.0, 800, 1.5 - 0.0744);
-    motto.draw_centered(canvas, "GO SLOWLY", MIDDLE, 130.0, rgb(1.0, 0.90, 0.70));
+    let motto = rounded_text(13.0, 800).tracking(1.5);
+    write_centered(canvas, "GO SLOWLY", motto, 130.0, rgb(1.0, 0.90, 0.70));
     canvas.restore();
     circle(canvas, MIDDLE, MIDDLE, 65.0, &line(solid(night), 5.0));
     let stitches = dashed(line(solid(rgb(1.0, 0.84, 0.52)), 1.4), 4.0, 3.0);
@@ -289,8 +291,8 @@ fn bubble(canvas: &Canvas) {
     let mint = [rgb(0.30, 0.88, 0.70), rgb(0.08, 0.68, 0.62)];
     canvas.draw_path(&rounded(body, [28.0; 4]), &falling(body, &mint));
     turned(canvas, -4.0, (MIDDLE, 69.0), || {
-        rounded_text(15.0, 700, -0.2336).draw_centered(canvas, "it works on", MIDDLE, 54.0, INK);
-        rounded_text(39.0, 900, -1.37).draw_centered(canvas, "mine", MIDDLE, 91.0, INK);
+        write_centered(canvas, "it works on", rounded_text(15.0, 700), 54.0, INK);
+        write_centered(canvas, "mine", rounded_text(39.0, 900), 91.0, INK);
     });
 }
 

@@ -1,7 +1,7 @@
 use std::f32::consts::{PI, TAU};
 
 use bk::animation::Spring;
-use bk::canvas::{CanvasContext, Drawing};
+use bk::canvas::{CanvasContext, Drawing, FontDesign, SystemFont};
 use bk::shader::ShaderFunction;
 use skia_safe::{
     BlendMode, Canvas, Color4f, FilterMode, Image, Matrix, MipmapMode, Paint, Path, PathBuilder,
@@ -9,8 +9,8 @@ use skia_safe::{
 };
 
 use super::picture::{
-    Design, Line, Sprung, capsule, centered, circle, dashed, levels, line, linear, opacity,
-    picture, radial, rgb, rounded, solid, unit_sampler,
+    Sprung, capsule, centered, circle, dashed, levels, line, linear, opacity, picture, radial, rgb,
+    rounded, solid, unit_sampler, write,
 };
 
 /// The names in the order of the numbers the shader gets.
@@ -588,34 +588,45 @@ fn bird(canvas: &Canvas) {
     circle(canvas, 187.0, 179.5, 2.5, &solid(INK));
 }
 
-const fn text(design: Design, size: f32, weight: i32, tracking: f32) -> Line {
-    Line {
-        design,
-        size,
-        weight,
-        is_italic: false,
-        tracking,
-    }
+fn write_centered(
+    canvas: &Canvas,
+    text: &str,
+    font: &SystemFont,
+    middle: (f32, f32),
+    color: Color4f,
+) {
+    write(canvas, text, font, middle, 0.5, &solid(color));
+}
+
+fn serif(size: f32, weight: i32) -> SystemFont {
+    SystemFont::new(size)
+        .weight(weight)
+        .design(FontDesign::Serif)
 }
 
 fn lettering(canvas: &Canvas) {
-    text(Design::Serif, 34.0, 700, 0.353).draw_centered(canvas, "Halcyon", 179.0, 426.0, CREAM);
-    text(Design::Default, 9.5, 600, 2.744).draw_centered(
+    let name = serif(34.0, 700).tracking(1.0);
+    write_centered(canvas, "Halcyon", &name, (179.0, 426.0), CREAM);
+    let rank = SystemFont::new(9.5).weight(600).tracking(2.6);
+    write_centered(
         canvas,
         "KEEPER OF THE NINTH TIDE",
-        179.0,
-        447.0,
+        &rank,
+        (179.0, 447.0),
         GOLD,
     );
-    let whisper = Line {
-        is_italic: true,
-        ..text(Design::Serif, 11.0, 400, 0.048)
-    };
+    let whisper = serif(11.0, 400).italic();
     let story = "Where she nests, storms forget their names.";
-    whisper.draw_centered(canvas, story, 179.0, 467.0, opacity(CREAM, 0.85));
+    write_centered(
+        canvas,
+        story,
+        &whisper,
+        (179.0, 467.0),
+        opacity(CREAM, 0.85),
+    );
 
     circle(canvas, 34.0, 34.0, 19.0, &solid(INK));
-    text(Design::Serif, 17.0, 700, -0.166).draw_centered(canvas, "IX", 34.0, 39.5, CREAM);
+    write_centered(canvas, "IX", &serif(17.0, 700), (34.0, 39.5), CREAM);
     circle(canvas, 34.0, 34.0, 16.0, &line(solid(GOLD), 1.0));
 
     for x in [308.0, 322.0, 336.0] {
@@ -625,15 +636,16 @@ fn lettering(canvas: &Canvas) {
         canvas.restore();
     }
 
-    let small = text(Design::Default, 7.5, 700, 1.62);
-    small.draw(canvas, "STILL WATERS", 24.0, 494.5, &solid(INK));
-    small.draw(
+    let small = SystemFont::new(7.5).weight(700).tracking(1.4);
+    write(
         canvas,
-        "09 / 24",
-        334.0 - small.width("09 / 24"),
-        494.5,
+        "STILL WATERS",
+        &small,
+        (24.0, 494.5),
+        0.0,
         &solid(INK),
     );
+    write(canvas, "09 / 24", &small, (334.0, 494.5), 1.0, &solid(INK));
 }
 
 fn back(canvas: &Canvas) {
@@ -672,11 +684,12 @@ fn back(canvas: &Canvas) {
     ring(17.0, solid(CREAM));
     ring(13.0, solid(INK));
     ring(6.0, solid(GOLD));
-    let title = text(Design::Serif, 17.0, 700, 4.834);
+    let title = serif(17.0, 700).tracking(5.0);
+    let width = title.resolve("STILL WATERS", f32::INFINITY).width;
     for y in [92.0, 408.0] {
-        let plate = capsule(centered(179.0, y, title.width("STILL WATERS") + 32.0, 35.0));
+        let plate = capsule(centered(179.0, y, width + 32.0, 35.0));
         canvas.draw_path(&plate, &solid(INK));
-        title.draw_centered(canvas, "STILL WATERS", 179.0, y + 5.5, CREAM);
+        write_centered(canvas, "STILL WATERS", &title, (179.0, y + 5.5), CREAM);
         canvas.draw_path(&plate, &gold(1.0, 1.2));
     }
 }

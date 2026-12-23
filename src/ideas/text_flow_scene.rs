@@ -4,14 +4,13 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::ops::Range;
 use std::time::Instant;
 
-use bk::canvas::{CanvasContext, Drawing};
+use bk::canvas::{CanvasContext, Drawing, FontDesign, SystemFont};
 use skia_safe::gradient::{Colors, Gradient, Interpolation, interpolation::InPremul, shaders};
 use skia_safe::{
     Canvas as SkCanvas, ClipOp, Color4f, GlyphId, Paint, Point, Rect, TileMode, Vector,
 };
 
 use crate::color_mix::mix;
-use crate::system_type::{Face, Glyphs, SystemFont};
 
 /// Where a word of the story may break.
 pub const HYPHEN_PLACE: char = '·';
@@ -54,9 +53,9 @@ struct ShapedText {
 
 impl ShapedText {
     fn new(paragraphs: &[&str], font: SystemFont) -> Self {
-        let hyphen = Glyphs::new("-", &font);
+        let hyphen = font.resolve("-", f32::INFINITY);
         let mut text = Self {
-            hyphen: hyphen.ids.first().copied().unwrap_or(0),
+            hyphen: hyphen.glyphs().next().map_or(0, |glyph| glyph.id),
             hyphen_width: hyphen.width,
             font,
             glyphs: Vec::new(),
@@ -73,19 +72,19 @@ impl ShapedText {
 
     fn add(&mut self, source: &str, paragraph: usize) {
         let plain = source.replace(HYPHEN_PLACE, "");
-        let line = Glyphs::new(&plain, &self.font);
+        let line = self.font.resolve(&plain, f32::INFINITY);
         let first = self.glyphs.len();
         let start = self.x[first];
         // The glyph of every byte; one inside a letter or a ligature has none.
         let mut glyph_at = vec![None; plain.len() + 1];
-        for (index, &byte) in line.bytes.iter().enumerate() {
+        for (index, glyph) in line.glyphs().enumerate() {
             if index > 0 {
-                self.x.push(start + line.x[index]);
+                self.x.push(start + glyph.at.x);
             }
-            glyph_at[byte] = Some(first + index);
-            self.is_space.push(plain.as_bytes()[byte] == b' ');
+            glyph_at[glyph.byte] = Some(first + index);
+            self.is_space.push(plain.as_bytes()[glyph.byte] == b' ');
+            self.glyphs.push(glyph.id);
         }
-        self.glyphs.extend(&line.ids);
         self.x.push(start + line.width);
 
         let mut byte = 0;
@@ -217,8 +216,8 @@ struct Setting<'a> {
 
 impl SetText {
     fn draw(&self, canvas: &SkCanvas, text: &ShapedText, paint: &Paint) {
-        let (places, font) = (self.places.as_slice(), &text.font.font);
-        canvas.draw_glyphs_at(&self.glyphs, places, (0.0, 0.0), font, paint);
+        let (places, font) = (self.places.as_slice(), text.font.font());
+        canvas.draw_glyphs_at(&self.glyphs, places, (0.0, 0.0), &font, paint);
     }
 
     /// `room` is the width to fill, if the line is justified.
@@ -306,7 +305,9 @@ const LARGEST_HEADLINE: usize = 132;
 const SMALLEST_HEADLINE: usize = 22;
 
 fn serif(size: f32, weight: f32) -> SystemFont {
-    Face::Serif.font(size, &[(b"opsz", size), (b"wght", weight)])
+    SystemFont::new(size)
+        .design(FontDesign::Serif)
+        .axis(b"wght", weight)
 }
 
 /// Keeps the shaped text of the page and sets it again for every frame.
@@ -330,7 +331,7 @@ struct Typesetter {
 impl Typesetter {
     fn new() -> Self {
         let first = PARAGRAPHS[0].get(..1).unwrap_or_default();
-        let italic = Face::SerifItalic.font(22.0, &[(b"opsz", 22.0)]);
+        let italic = SystemFont::new(22.0).design(FontDesign::Serif).italic();
         Self {
             text: ShapedText::new(&PARAGRAPHS, serif(15.5, 400.0)),
             cap: ShapedText::new(&[first], serif(LEADING * 3.0 / 0.74, 674.0)),
