@@ -1,20 +1,20 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue};
 use bk::prelude::*;
 use skia_safe::Point;
 
 use super::dithered_globe_scene::{DitheredGlobeScene, Pattern};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
-use crate::stage_drag::Press;
 use crate::swatch_picker::SwatchPicker;
 
 pub const STUDY: Study = Study {
     page: Page::DitheredGlobe,
-    elements: "Stage, SkSL shaders, pointer events, SwatchPicker",
+    elements: "Stage, SkSL shaders, DragGesture, SwatchPicker",
     steps: &[
         "A shader works out how bright each point of the world is: land from layered noise, light from one sun, the shadows that globe and ring cast on each other.",
         "Then every pixel is compared with a threshold from a small tile that repeats. Brighter becomes paper, darker becomes ink. No greys are left.",
@@ -79,7 +79,6 @@ impl Component for DitheredGlobePage {
         let ink = use_state(|| 0usize);
         let radius = use_hook(|| Rc::new(Cell::new(1.0f32)));
         let turned = use_hook(|| Rc::new(Cell::new(Point::default())));
-        let press = use_hook(Press::default);
         let focus = use_a11y();
         let reduce_motion = *use_reduced_motion().read();
         {
@@ -108,29 +107,33 @@ impl Component for DitheredGlobePage {
         let (held, thrown) = (scene.clone(), scene.clone());
         let (held_radius, thrown_radius) = (radius.clone(), radius.clone());
         let let_go = turned.clone();
-        let stage = press
-            .attach(
-                rect().expanded().a11y_id(focus),
-                move |drag| {
-                    let mut scene = held.borrow_mut();
-                    if !scene.is_held {
-                        focus.request_focus();
-                    }
-                    scene.is_held = true;
-                    let step = drag.translation - turned.replace(drag.translation);
-                    let radius = held_radius.get();
-                    scene.spin.turn(step.x / radius, step.y / radius);
-                },
-                move |drag| {
-                    let_go.set(Point::default());
-                    let mut scene = thrown.borrow_mut();
-                    scene.is_held = false;
-                    let speed = match reduce_motion {
-                        true => Point::default(),
-                        false => drag.velocity * (1.0 / thrown_radius.get()),
-                    };
-                    (scene.spin.angle_speed, scene.spin.tilt_speed) = (speed.x, speed.y);
-                },
+        let stage = rect()
+            .expanded()
+            .a11y_id(focus)
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| {
+                        let mut scene = held.borrow_mut();
+                        if !scene.is_held {
+                            focus.request_focus();
+                        }
+                        scene.is_held = true;
+                        let way = Point::from(drag.translation);
+                        let step = way - turned.replace(way);
+                        let radius = held_radius.get();
+                        scene.spin.turn(step.x / radius, step.y / radius);
+                    })
+                    .on_ended(move |drag: DragValue| {
+                        let_go.set(Point::default());
+                        let mut scene = thrown.borrow_mut();
+                        scene.is_held = false;
+                        let speed = match reduce_motion {
+                            true => Point::default(),
+                            false => Point::from(drag.velocity) * (1000.0 / thrown_radius.get()),
+                        };
+                        (scene.spin.angle_speed, scene.spin.tilt_speed) = (speed.x, speed.y);
+                    }),
             )
             .on_sized(move |event: Event<SizedEventData>| {
                 let size = event.area;

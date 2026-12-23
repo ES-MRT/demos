@@ -1,11 +1,11 @@
 //! 2D global illumination with radiance cascades, after Alexander Sannikov.
 //! Coordinates of the drawing: (0, 0) is the middle, and a box of 1.6 by 1 always fits the view.
 
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::{ShaderFunction, Texture};
 use std::f32::consts::TAU;
 use std::ops::RangeInclusive;
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, Texture};
 use skia_safe::{BlendMode, Canvas as SkCanvas, Color, ColorType, FilterMode, Paint, Point, Rect};
 
 /// A thick line with round ends.

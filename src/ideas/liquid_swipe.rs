@@ -1,21 +1,20 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{Attachable, DragGesture, DragValue, TapGesture, TapValue};
 use bk::platform::Timers;
 use bk::prelude::*;
-use skia_safe::Point;
 
 use super::liquid_swipe_scene::{LiquidSwipeScene, PLACES, Side, TURN};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::stage_drag::Press;
 
 pub const STUDY: Study = Study {
     page: Page::LiquidSwipe,
-    elements: "Stage, Skia paths filled with pictures, Sprung, pointer events",
+    elements: "Stage, Skia paths filled with pictures, Sprung, DragGesture",
     steps: &[
         "The next page is ready as a picture, at full size. A shape is filled with it, so only a strip at the edge shows.",
         "The shape is a straight ledge with a bulge. A single number, the progress, sets the ledge, the height and the reach of the bulge.",
@@ -59,9 +58,6 @@ impl Component for LiquidSwipePage {
         let is_moving = use_state(|| false);
         let turns = use_hook(|| Rc::new(Cell::new(0u32)));
         let size = use_hook(|| Rc::new(Cell::new((1.0f32, 1.0f32))));
-        let start = use_hook(|| Rc::new(Cell::new(Point::default())));
-        let is_drag = use_hook(|| Rc::new(Cell::new(false)));
-        let press = use_hook(Press::default);
         let focus = use_a11y();
         let is_still = *use_reduced_motion().read();
         scene.borrow_mut().is_still = is_still;
@@ -122,7 +118,7 @@ impl Component for LiquidSwipePage {
         };
         let (dragged, released, tap) = (scene.clone(), scene.clone(), turn.clone());
         let (drag_size, release_size) = (size.clone(), size.clone());
-        let (drag_start, has_moved) = (start.clone(), is_drag.clone());
+        let (tapped, tap_size) = (scene.clone(), size.clone());
         let (keyed, adjusted) = (turn.clone(), turn.clone());
         let place = &PLACES[*index.read()];
         let value = format!(
@@ -132,39 +128,30 @@ impl Component for LiquidSwipePage {
             *index.read() + 1,
             PLACES.len()
         );
-        let stage = press
-            .attach(
-                rect().expanded().a11y_id(focus),
-                move |drag| {
-                    let way = drag.translation;
-                    if way == Point::default() {
-                        drag_start.set(drag.location);
-                    }
-                    // `DragGesture(minimumDistance: 3)`.
-                    if !has_moved.get() && way.length() < 3.0 {
-                        return;
-                    }
-                    if !has_moved.replace(true) {
-                        focus.request_focus();
-                    }
-                    let mut is_moving = is_moving;
-                    is_moving.set_if_modified(true);
-                    let mut scene = dragged.borrow_mut();
-                    scene.drag(drag_start.get(), drag.location, drag_size.get());
-                },
-                move |drag| {
-                    if is_drag.replace(false) {
-                        let width = release_size.get().0;
-                        let turns_page = released.borrow_mut().release(drag.velocity.x, width);
-                        settle(turns_page);
-                    } else {
-                        let side = (released.borrow()).handle_at(drag.location, release_size.get());
-                        if let Some(side) = side {
-                            tap(side);
-                        }
-                    }
-                },
-            )
+        let drag = DragGesture::new()
+            .minimum_distance(3.0)
+            .on_changed(move |drag: DragValue| {
+                focus.request_focus();
+                let mut is_moving = is_moving;
+                is_moving.set_if_modified(true);
+                let (from, to) = (drag.start_location.into(), drag.location.into());
+                dragged.borrow_mut().drag(from, to, drag_size.get());
+            })
+            .on_ended(move |drag: DragValue| {
+                let (speed, width) = (drag.velocity.0 * 1000.0, release_size.get().0);
+                let turns_page = released.borrow_mut().release(speed, width);
+                settle(turns_page);
+            });
+        let press = TapGesture::new().on_ended(move |press: TapValue| {
+            let side = (tapped.borrow()).handle_at(press.location.into(), tap_size.get());
+            if let Some(side) = side {
+                tap(side);
+            }
+        });
+        let stage = rect()
+            .expanded()
+            .a11y_id(focus)
+            .gesture(drag.exclusively(press))
             .on_sized(move |event: Event<SizedEventData>| {
                 size.set((event.area.width(), event.area.height()));
             })

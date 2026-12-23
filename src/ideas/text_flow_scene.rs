@@ -1,10 +1,10 @@
 //! A page set anew for every frame: text shaped once, lines fitted around lamps that drift.
 
-use bk::canvas::{CanvasContext, Drawing};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::ops::Range;
 use std::time::Instant;
 
+use bk::canvas::{CanvasContext, Drawing};
 use skia_safe::gradient::{Colors, Gradient, Interpolation, interpolation::InPremul, shaders};
 use skia_safe::{
     Canvas as SkCanvas, ClipOp, Color4f, GlyphId, Paint, Point, Rect, TileMode, Vector,

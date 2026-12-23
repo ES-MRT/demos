@@ -1,9 +1,9 @@
-use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, use_drawing};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, use_drawing};
 use bk::menu::{MenuIcon, MenuItem};
 use bk::platform::Timers;
 use bk::prelude::*;

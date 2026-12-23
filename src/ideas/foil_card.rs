@@ -1,9 +1,10 @@
 use bk::animation::use_reduced_motion;
 use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::prelude::*;
 
 use super::foil_card_scene::{FINISHES, FoilCardScene};
-use super::hand::{Hand, arrow, is_space, use_hand};
+use super::keys::{arrow, is_space};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
 
@@ -95,19 +96,28 @@ impl Component for FoilCardPage {
                 width.set_if_modified(event.area.width());
             })
             .child(AnimatedCanvas::new(scene.clone()));
-        let stage = use_hand(stage, move |hand| match hand {
-            Hand::Hovers(place) => scene.borrow_mut().point_at(place),
-            Hand::Drags { now, .. } => {
-                focus.request_focus();
-                scene.borrow_mut().point_at(Some(now));
-            }
-            Hand::Releases { start, now } => {
-                if (now.0 - start.0).hypot(now.1 - start.1) < 4.0 {
-                    let mut flip = flip;
-                    flip();
-                }
-            }
-        });
+        let hovered = scene.clone();
+        let stage = stage
+            .on_continuous_hover(move |phase| {
+                hovered.borrow_mut().point_at(match phase {
+                    HoverPhase::Active(place) => Some(place),
+                    HoverPhase::Ended => None,
+                });
+            })
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| {
+                        focus.request_focus();
+                        scene.borrow_mut().point_at(Some(drag.location));
+                    })
+                    .on_ended(move |drag: DragValue| {
+                        if drag.translation.0.hypot(drag.translation.1) < 4.0 {
+                            let mut flip = flip;
+                            flip();
+                        }
+                    }),
+            );
 
         // The five names side by side need this much with the room around them.
         let picker = if *width.read() >= 454.0 {

@@ -1,11 +1,12 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::platform::Timers;
 use bk::prelude::*;
 
-use super::hand::{Hand, arrow, use_hand};
+use super::keys::arrow;
 use super::living_gradient_scene::{Lean, LivingGradientScene, PALETTES};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
@@ -109,15 +110,24 @@ impl Component for LivingGradientPage {
                 }
             })
             .child(AnimatedCanvas::new(scene.clone()).paused(reduce_motion && is_still));
-        let stage = use_hand(stage, move |hand| {
+        let point_at = move |place| {
             let mut stir = stir;
-            match hand {
-                Hand::Hovers(place) => scene.borrow_mut().point_at(place),
-                Hand::Drags { now, .. } => scene.borrow_mut().point_at(Some(now)),
-                Hand::Releases { .. } => {}
-            }
+            scene.borrow_mut().point_at(place);
             stir();
-        });
+        };
+        let dragged = point_at.clone();
+        let stage = stage
+            .on_continuous_hover(move |phase| {
+                point_at(match phase {
+                    HoverPhase::Active(place) => Some(place),
+                    HoverPhase::Ended => None,
+                });
+            })
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| dragged(Some(drag.location))),
+            );
 
         IdeaPage::new()
             .stage(stage)

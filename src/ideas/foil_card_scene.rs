@@ -1,7 +1,7 @@
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::ShaderFunction;
 use std::f32::consts::{PI, TAU};
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::ShaderFunction;
 use skia_safe::{
     BlendMode, Canvas, Color4f, FilterMode, Image, Matrix, MipmapMode, Paint, Path, PathBuilder,
     Point, Rect, SamplingOptions, Shader, TileMode,
@@ -67,8 +67,9 @@ impl FoilCardScene {
     }
 
     /// The pointer is at `place`, in points, or has left.
-    pub fn point_at(&mut self, place: Option<(f64, f64)>) {
-        let unit = |at: f64, size: f64| (at / size.max(1.0) * 2.0 - 1.0).clamp(-1.0, 1.0);
+    pub fn point_at(&mut self, place: Option<bk::gesture::Point>) {
+        let unit =
+            |at: f32, size: f64| (f64::from(at) / size.max(1.0) * 2.0 - 1.0).clamp(-1.0, 1.0);
         self.point(place.map(|(x, y)| (unit(x, self.size.0), unit(y, self.size.1))));
     }
 

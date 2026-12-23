@@ -1,9 +1,10 @@
-use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, Canvas, CanvasContext, use_drawing};
+use bk::gesture::{DragGesture, DragValue};
 use bk::platform::Timers;
 use bk::prelude::*;
 
@@ -12,7 +13,6 @@ use super::flap_board_scene::{FlapBoardScene, draw_wall};
 use super::fluid_ink::titled_button;
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::stage_drag::Press;
 
 pub const STUDY: Study = Study {
     page: Page::FlapBoard,
@@ -58,7 +58,6 @@ impl Component for FlapBoardPage {
         let text = use_state(String::new);
         let mut has_sound = use_state(|| false);
         let mut spoken = use_state(|| scene.borrow().spoken());
-        let press = use_hook(Press::default);
         let mut size = use_state(|| (0.0f32, 0.0f32));
         scene.borrow_mut().is_still = *use_reduced_motion().read();
         // The board changes its message by itself.
@@ -92,28 +91,30 @@ impl Component for FlapBoardPage {
         });
         let (spun, next_action) = (scene.clone(), next.clone());
         let message = spoken.read().clone();
-        let stage = press
-            .attach(
-                rect().expanded(),
-                move |drag| spun.borrow_mut().spin(drag.location),
-                |_| {},
-            )
-            .on_sized(move |event: Event<SizedEventData>| {
-                size.set_if_modified((event.area.width(), event.area.height()));
-            })
-            .a11y_role(AccessibilityRole::Image)
-            .a11y_alt("Split-flap board")
-            .a11y_builder(move |node| {
-                node.set_value(message.as_str());
-                // A screen reader's press asks for the next message.
-                node.add_action(AccessibilityAction::Click);
-            })
-            .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
-                if event.action == AccessibilityAction::Click {
-                    next_action.call(());
-                }
-            })
-            .child(AnimatedCanvas::new(scene.clone()));
+        let stage =
+            rect()
+                .expanded()
+                .gesture(DragGesture::new().minimum_distance(0.0).on_changed(
+                    move |drag: DragValue| {
+                        spun.borrow_mut().spin(drag.location.into());
+                    },
+                ))
+                .on_sized(move |event: Event<SizedEventData>| {
+                    size.set_if_modified((event.area.width(), event.area.height()));
+                })
+                .a11y_role(AccessibilityRole::Image)
+                .a11y_alt("Split-flap board")
+                .a11y_builder(move |node| {
+                    node.set_value(message.as_str());
+                    // A screen reader's press asks for the next message.
+                    node.add_action(AccessibilityAction::Click);
+                })
+                .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
+                    if event.action == AccessibilityAction::Click {
+                        next_action.call(());
+                    }
+                })
+                .child(AnimatedCanvas::new(scene.clone()));
 
         let is_empty = text.read().trim().is_empty();
         let (submitted, is_on) = (show.clone(), *has_sound.read());

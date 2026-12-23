@@ -1,10 +1,10 @@
 //! Pictures on their way to dust, or back. The grains have no memory: where each one is follows from the time alone, so
 //! running the clock backwards puts a picture together again.
 
-use bk::canvas::{CanvasContext, Drawing};
 use std::ops::Range;
 use std::thread;
 
+use bk::canvas::{CanvasContext, Drawing};
 use skia_safe::image::CachingHint;
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, Point, Rect, images};
 

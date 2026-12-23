@@ -1,9 +1,10 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::platform::Timers;
 use bk::prelude::*;
 use skia_safe::Point;
@@ -11,11 +12,10 @@ use skia_safe::Point;
 use super::fluid_ink_scene::FluidInkScene;
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
-use crate::stage_drag::{Press, location};
 
 pub const STUDY: Study = Study {
     page: Page::FluidInk,
-    elements: "Stage, SkSL passes over textures, Skia's blur, pointer events",
+    elements: "Stage, SkSL passes over textures, Skia's blur, DragGesture",
     steps: &[
         "Two grids cover the stage. A coarse one stores which way the water flows in every cell, a fine one stores how much ink of which colour is there.",
         "A stroke drags the water near it along and leaves ink. The mark fades out as a soft bell shape, and follows the whole line between two pointer positions, so quick strokes have no gaps.",
@@ -77,7 +77,6 @@ impl Component for FluidInkPage {
         let stirs = use_hook(|| Rc::new(Cell::new(0u32)));
         let height = use_hook(|| Rc::new(Cell::new(1.0f32)));
         let last = use_hook(|| Rc::new(Cell::new(None::<(Point, Instant)>)));
-        let press = use_hook(Press::default);
         let reduce_motion = *use_reduced_motion().read();
         {
             let mut scene = scene.borrow_mut();
@@ -112,7 +111,8 @@ impl Component for FluidInkPage {
             if amount > 0.0 && (from.is_none() || !*is_stirred.peek() || *is_paused.peek()) {
                 stroke_stir();
             }
-            if let Some((from, time)) = from {
+            // The release repeats the last place.
+            if let Some((from, time)) = from.filter(|(from, _)| *from != point) {
                 let scale = 1.0 / moved_height.get();
                 moved_scene.borrow_mut().stroke(
                     from * scale,
@@ -130,26 +130,22 @@ impl Component for FluidInkPage {
         });
         let clear_scene = scene.clone();
 
-        let (drawn, lifted, left, hover_press, hover) =
-            (move_to.clone(), last.clone(), last, press.clone(), move_to);
+        let (drawn, lifted, left, hover) = (move_to.clone(), last.clone(), last, move_to);
         let action = drop_ink.clone();
         let is_still = *is_paused.read() || (reduce_motion && !*is_stirred.read());
-        let stage = press
-            .attach(
-                rect().expanded(),
-                move |drag| drawn(drag.location, 0.22),
-                move |_| lifted.set(None),
+        let stage = rect()
+            .expanded()
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| drawn(drag.location.into(), 0.22))
+                    .on_ended(move |_: DragValue| lifted.set(None)),
             )
             // Without a press the pointer only stirs.
-            .on_pointer_move(move |event: Event<PointerEventData>| {
-                if !reduce_motion && !hover_press.is_held() {
-                    hover(location(&event), 0.0);
-                }
-            })
-            .on_pointer_leave(move |_| {
-                if !press.is_held() {
-                    left.set(None);
-                }
+            .on_continuous_hover(move |phase| match phase {
+                HoverPhase::Active(place) if !reduce_motion => hover(place.into(), 0.0),
+                HoverPhase::Active(_) => {}
+                HoverPhase::Ended => left.set(None),
             })
             .on_sized(move |event: Event<SizedEventData>| {
                 height.set(event.area.height().max(1.0));

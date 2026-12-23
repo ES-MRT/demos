@@ -1,8 +1,9 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::prelude::*;
 use skia_safe::Point;
 use torin::prelude::Position;
@@ -10,12 +11,11 @@ use torin::prelude::Position;
 use super::light_table_scene::LightTableScene;
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
-use crate::stage_drag::{Press, location};
 use crate::swatch_picker::SwatchPicker;
 
 pub const STUDY: Study = Study {
     page: Page::LightTable,
-    elements: "Stage, SkSL passes over textures, pointer events, SwatchPicker",
+    elements: "Stage, SkSL passes over textures, DragGesture, SwatchPicker",
     steps: &[
         "Everything you paint is a texture: lamps have a colour, walls are solid and dark. Jump flooding turns it into a map of distances, so a ray can leap over empty space.",
         "Near a wall, light changes from pixel to pixel but a few directions are enough. Far away it is the other way round. Radiance cascades build on this trade.",
@@ -75,7 +75,6 @@ impl Component for LightTablePage {
         let mut can_undo = use_state(|| false);
         let size = use_hook(|| Rc::new(Cell::new((0.0f32, 0.0f32))));
         let last = use_hook(|| Rc::new(Cell::new(None::<Point>)));
-        let press = use_hook(Press::default);
         let focus = use_a11y();
         {
             let mut scene = scene.borrow_mut();
@@ -142,28 +141,29 @@ impl Component for LightTablePage {
         };
 
         let (lifted, dabbed) = (last.clone(), dab.clone());
-        let stage = press
-            .attach(
-                rect().expanded().a11y_id(focus),
-                move |drag| {
-                    let mut cursor = cursor;
-                    let from = last.replace(Some(drag.location));
-                    if from.is_none() {
-                        focus.request_focus();
-                        begin();
-                    }
-                    cursor.set(Some(drag.location));
-                    paint(from.unwrap_or(drag.location), drag.location);
-                },
-                move |_| lifted.set(None),
+        let stage = rect()
+            .expanded()
+            .a11y_id(focus)
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| {
+                        let mut cursor = cursor;
+                        let place = Point::from(drag.location);
+                        let from = last.replace(Some(place));
+                        if from.is_none() {
+                            focus.request_focus();
+                            begin();
+                        }
+                        cursor.set(Some(place));
+                        paint(from.unwrap_or(place), place);
+                    })
+                    .on_ended(move |_: DragValue| lifted.set(None)),
             )
-            .on_pointer_move(move |event: Event<PointerEventData>| {
-                cursor.set_if_modified(Some(location(&event)));
-            })
-            .on_pointer_leave(move |_| {
-                if !press.is_held() && !focus.is_focused() {
-                    cursor.set(None);
-                }
+            .on_continuous_hover(move |phase| match phase {
+                HoverPhase::Active(place) => cursor.set_if_modified(Some(place.into())),
+                HoverPhase::Ended if !focus.is_focused() => cursor.set(None),
+                HoverPhase::Ended => {}
             })
             .on_sized(move |event: Event<SizedEventData>| {
                 size.set((event.area.width(), event.area.height()));

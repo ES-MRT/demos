@@ -1,23 +1,24 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::platform::Timers;
 use bk::prelude::*;
+use skia_safe::Point;
 use torin::prelude::{Content, Position};
 
 use super::fluid_ink::titled_button;
 use super::text_flow_scene::{HEADLINE, HYPHEN_PLACE, PARAGRAPHS, QUOTE, TextFlowScene, paper};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::stage_drag::{Press, location};
 use crate::system_type::MonospacedDigits;
 
 pub const STUDY: Study = Study {
     page: Page::TextFlow,
-    elements: "Stage, Skia's shaper and glyph runs, pointer events, accessibility nodes",
+    elements: "Stage, Skia's shaper and glyph runs, DragGesture, accessibility nodes",
     steps: &[
         "Setting text has a slow part and a fast part. The slow part turns letters into glyphs and measures them. It happens once, when the page opens.",
         "What remains is a list of positions and a list of places where a line may end. Fitting a line is a search in that list, plain arithmetic.",
@@ -62,7 +63,6 @@ impl Component for TextFlowPage {
         // Asks for one more frame while the clock is stopped.
         let mut nudges = use_state(|| 0u32);
         nudges.read();
-        let press = use_hook(Press::default);
         let focus = use_a11y();
         let reduce_motion = *use_reduced_motion().read();
         let is_still = *is_paused.read() || reduce_motion;
@@ -76,37 +76,40 @@ impl Component for TextFlowPage {
 
         let (held, thrown, over, nudged) =
             (scene.clone(), scene.clone(), scene.clone(), scene.clone());
-        let is_held = press.clone();
-        let stage = press
-            .attach(
-                rect().expanded().a11y_id(focus),
-                move |drag| {
-                    let mut grabbed = grabbed;
-                    let lamps = &mut held.borrow_mut().lamps;
-                    if grabbed.peek().is_none() {
-                        focus.request_focus();
-                        let start = drag.location - drag.translation;
-                        grabbed.set_if_modified(lamps.index_at(start));
-                    }
-                    if let Some(lamp) = *grabbed.peek() {
-                        lamps.drag(lamp, drag.location);
-                    }
-                },
-                move |drag| {
-                    if let Some(lamp) = *grabbed.peek() {
-                        thrown.borrow_mut().lamps.release(lamp, drag.velocity);
-                    }
-                    let mut grabbed = grabbed;
-                    grabbed.set_if_modified(None);
-                },
+        let stage = rect()
+            .expanded()
+            .a11y_id(focus)
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| {
+                        let mut grabbed = grabbed;
+                        let lamps = &mut held.borrow_mut().lamps;
+                        if grabbed.peek().is_none() {
+                            focus.request_focus();
+                            grabbed.set_if_modified(lamps.index_at(drag.start_location.into()));
+                        }
+                        if let Some(lamp) = *grabbed.peek() {
+                            lamps.drag(lamp, drag.location.into());
+                        }
+                    })
+                    .on_ended(move |drag: DragValue| {
+                        if let Some(lamp) = *grabbed.peek() {
+                            let velocity = Point::from(drag.velocity) * 1000.0;
+                            thrown.borrow_mut().lamps.release(lamp, velocity);
+                        }
+                        let mut grabbed = grabbed;
+                        grabbed.set_if_modified(None);
+                    }),
             )
-            .on_pointer_move(move |event: Event<PointerEventData>| {
-                if !is_held.is_held() {
-                    let lamp = over.borrow().lamps.index_at(location(&event));
-                    is_over_lamp.set_if_modified(lamp.is_some());
-                }
+            .on_continuous_hover(move |phase| {
+                is_over_lamp.set_if_modified(match phase {
+                    HoverPhase::Active(place) => {
+                        over.borrow().lamps.index_at(place.into()).is_some()
+                    }
+                    HoverPhase::Ended => false,
+                });
             })
-            .on_pointer_leave(move |_| is_over_lamp.set_if_modified(false))
             .cursor(if grabbed.read().is_some() {
                 CursorIcon::Grabbing
             } else if *is_over_lamp.read() {

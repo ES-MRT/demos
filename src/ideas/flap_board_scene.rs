@@ -1,11 +1,11 @@
 //! Drums of flaps that turn one way, what they can say, and one shader that draws them all.
 
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::{ShaderFunction, sampler};
 use std::ffi::c_void;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, sampler};
 use skia_safe::gradient::{Colors, Gradient, Interpolation, shaders};
 use skia_safe::{
     AlphaType, BlurStyle, ClipOp, Color, Color4f, ColorType, Data, FilterMode, Image, ImageInfo,

@@ -1,11 +1,12 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::prelude::*;
 
-use super::hand::{Hand, arrow, is_space, use_hand};
+use super::keys::{arrow, is_space};
 use super::sticker_art::NAMES;
 use super::sticker_peel_scene::StickerPeelScene;
 use crate::layout::{IdeaPage, Source, Study};
@@ -124,30 +125,36 @@ impl Component for StickerPeelPage {
                 scene: Shared(scene),
                 is_holding,
             });
-        let stage = use_hand(stage, {
-            let act = act.clone();
-            move |hand| {
-                let (mut is_dragging, mut is_over_sticker) = (is_dragging, is_over_sticker);
-                match hand {
-                    Hand::Hovers(place) => act(&mut |scene| {
-                        let is_over = place.is_some_and(|place| {
+        let (hovered, dragged, released) = (act.clone(), act.clone(), act.clone());
+        let stage = stage
+            .on_continuous_hover(move |phase| {
+                let mut is_over_sticker = is_over_sticker;
+                hovered(&mut |scene| {
+                    let is_over = match phase {
+                        HoverPhase::Active(place) => {
                             scene.look(place);
                             scene.has_sticker(place)
-                        });
-                        is_over_sticker.set_if_modified(is_over);
-                    }),
-                    Hand::Drags { start, now } => {
+                        }
+                        HoverPhase::Ended => false,
+                    };
+                    is_over_sticker.set_if_modified(is_over);
+                });
+            })
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| {
                         focus.request_focus();
+                        let mut is_dragging = is_dragging;
                         is_dragging.set_if_modified(true);
-                        act(&mut |scene| scene.drag(start, now));
-                    }
-                    Hand::Releases { .. } => {
+                        dragged(&mut |scene| scene.drag(drag.start_location, drag.location));
+                    })
+                    .on_ended(move |_: DragValue| {
+                        let mut is_dragging = is_dragging;
                         is_dragging.set_if_modified(false);
-                        act(&mut |scene| scene.release());
-                    }
-                }
-            }
-        });
+                        released(&mut |scene| scene.release());
+                    }),
+            );
 
         let picker = NAMES
             .into_iter()

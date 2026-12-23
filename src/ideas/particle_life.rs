@@ -1,8 +1,9 @@
-use bk::canvas::{AnimatedCanvas, use_drawing};
 use std::cell::Cell;
 use std::rc::Rc;
 
 use bk::animation::use_reduced_motion;
+use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::{DragGesture, DragValue, HoverPhase};
 use bk::interaction::use_interaction;
 use bk::menu::MenuItem;
 use bk::prelude::*;
@@ -13,7 +14,6 @@ use super::fluid_ink::titled_button;
 use super::particle_life_scene::{Attractions, KINDS, ParticleLifeScene, Preset};
 use crate::layout::{IdeaPage, Source, Study, labeled};
 use crate::page::Page;
-use crate::stage_drag::{Press, location};
 
 pub const STUDY: Study = Study {
     page: Page::ParticleLife,
@@ -69,7 +69,6 @@ impl Component for ParticleLifePage {
         let mut shows_rules = use_state(|| true);
         let mut is_paused = use_state(|| false);
         let size = use_hook(|| Rc::new(Cell::new((1.0f32, 1.0f32))));
-        let press = use_hook(Press::default);
         let reduce_motion = use_reduced_motion();
         // With Reduce Motion the page opens as a still picture; Play is the user's choice.
         use_side_effect(move || {
@@ -91,24 +90,17 @@ impl Component for ParticleLifePage {
                 scene.borrow_mut().pointer = Some(Point::new(place.x / width, place.y / height));
             }
         };
-        let (hovered, left, lifted, pulsed) =
-            (follow.clone(), scene.clone(), scene.clone(), scene.clone());
-        let stage = press
-            .attach(
-                rect().expanded(),
-                move |drag| follow(drag.location),
-                move |_| {
-                    // Let go outside: no pointer is over the dots.
-                    let mut scene = lifted.borrow_mut();
-                    let inside = |at: f32| (0.0..=1.0).contains(&at);
-                    scene.pointer = (scene.pointer).filter(|at| inside(at.x) && inside(at.y));
-                },
+        let (hovered, left, pulsed) = (follow.clone(), scene.clone(), scene.clone());
+        let stage = rect()
+            .expanded()
+            .gesture(
+                DragGesture::new()
+                    .minimum_distance(0.0)
+                    .on_changed(move |drag: DragValue| follow(drag.location.into())),
             )
-            .on_pointer_move(move |event: Event<PointerEventData>| hovered(location(&event)))
-            .on_pointer_leave(move |_| {
-                if !press.is_held() {
-                    left.borrow_mut().pointer = None;
-                }
+            .on_continuous_hover(move |phase| match phase {
+                HoverPhase::Active(place) => hovered(place.into()),
+                HoverPhase::Ended => left.borrow_mut().pointer = None,
             })
             .on_sized(move |event: Event<SizedEventData>| {
                 size.set((event.area.width().max(1.0), event.area.height().max(1.0)));

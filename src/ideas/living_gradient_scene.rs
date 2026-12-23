@@ -404,8 +404,8 @@ impl LivingGradientScene {
     }
 
     /// The pointer is at `place`, in points, or has left.
-    pub fn point_at(&mut self, place: Option<(f64, f64)>) {
-        let part = |at: f64, size: f32| at as f32 / size.max(1.0);
+    pub fn point_at(&mut self, place: Option<bk::gesture::Point>) {
+        let part = |at: f32, size: f32| at / size.max(1.0);
         self.mesh.pointer = place.map(|(x, y)| (part(x, self.size.0), part(y, self.size.1)));
     }
 

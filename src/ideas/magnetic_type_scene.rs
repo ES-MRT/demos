@@ -1,8 +1,8 @@
 //! A headline whose letters swell, flee or follow, in rows that always fill the poster.
 
-use bk::canvas::{CanvasContext, Drawing};
 use std::f32::consts::TAU;
 
+use bk::canvas::{CanvasContext, Drawing};
 use skia_safe::{
     Color4f, FontHinting, Matrix, Paint, Path, PathFillType, PathVerb, Point, Rect, Vector,
 };

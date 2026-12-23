@@ -1,8 +1,8 @@
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::ShaderFunction;
 use std::f64::consts::PI;
 use std::ops::RangeInclusive;
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::ShaderFunction;
 use skia_safe::{Image, Matrix, Paint, Rect, Shader};
 
 use super::picture::{Spring, Sprung, levels, picture, unit_sampler};
@@ -331,12 +331,12 @@ impl StickerPeelScene {
 
     // Hands.
 
-    pub fn look(&mut self, point: (f64, f64)) {
-        self.gaze = vec2(point.0, point.1) / self.view;
+    pub fn look(&mut self, point: bk::gesture::Point) {
+        self.gaze = on_stage(point) / self.view;
     }
 
-    pub fn has_sticker(&self, point: (f64, f64)) -> bool {
-        self.find(vec2(point.0, point.1)).is_some()
+    pub fn has_sticker(&self, point: bk::gesture::Point) -> bool {
+        self.find(on_stage(point)).is_some()
     }
 
     fn find(&self, point: Vec2) -> Option<Found> {
@@ -370,13 +370,13 @@ impl StickerPeelScene {
             })
     }
 
-    pub fn drag(&mut self, start: (f64, f64), now: (f64, f64)) {
-        self.hand = vec2(now.0, now.1);
+    pub fn drag(&mut self, start: bk::gesture::Point, now: bk::gesture::Point) {
+        self.hand = on_stage(now);
         self.look(now);
         if self.dragged.is_some() || self.has_missed {
             return;
         }
-        let origin = vec2(start.0, start.1);
+        let origin = on_stage(start);
         let Some(found) = self.find(origin) else {
             self.has_missed = true;
             return;
@@ -628,6 +628,10 @@ impl StickerPeelScene {
     }
 }
 
+fn on_stage(point: bk::gesture::Point) -> Vec2 {
+    vec2(f64::from(point.0), f64::from(point.1))
+}
+
 fn on_lid(place: Vec2) -> Vec2 {
     vec2(place.x.clamp(0.05, 0.95), place.y.clamp(0.06, 0.94))
 }
@@ -856,11 +860,11 @@ mod tests {
         // The left edge of the planet's ring.
         let planet = scene.stickers.last().unwrap().clone();
         let middle = scene.center(&planet);
-        let start = (middle.x - scene.side() * 0.3, middle.y);
+        let start = ((middle.x - scene.side() * 0.3) as f32, middle.y as f32);
         assert!(scene.has_sticker(start));
         scene.drag(start, start);
         for step in 0..60 {
-            scene.drag(start, (start.0 + f64::from(step) * 5.0, start.1));
+            scene.drag(start, (start.0 + step as f32 * 5.0, start.1));
             frames(&mut scene, 1);
         }
         assert!(scene.is_holding() && scene.selection == 0);
@@ -921,14 +925,11 @@ mod tests {
             .unwrap()
             .clone();
         let middle = scene.center(&bubble);
-        let start = (middle.x + scene.side() * 0.35, middle.y);
+        let start = ((middle.x + scene.side() * 0.35) as f32, middle.y as f32);
         for step in 0..20 {
             scene.drag(
                 start,
-                (
-                    start.0 - f64::from(step) * 5.0,
-                    start.1 + f64::from(step) * 2.0,
-                ),
+                (start.0 - step as f32 * 5.0, start.1 + step as f32 * 2.0),
             );
             frames(&mut scene, 1);
         }
@@ -936,10 +937,7 @@ mod tests {
         for step in 20..60 {
             scene.drag(
                 start,
-                (
-                    start.0 - f64::from(step) * 5.0,
-                    start.1 + f64::from(step) * 5.0,
-                ),
+                (start.0 - step as f32 * 5.0, start.1 + step as f32 * 5.0),
             );
             frames(&mut scene, 1);
         }

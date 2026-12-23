@@ -1,11 +1,11 @@
 //! Full pages that pour over each other: the waves, their springs and the four pages they carry.
 
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::sampler;
 use std::f64::consts::PI;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use bk::canvas::{CanvasContext, Drawing};
 use bk::prelude::{Symbol, SymbolWeight};
+use bk::shader::sampler;
 use skia_safe::{
     AlphaType, Canvas, ClipOp, Color4f, ColorType, FilterMode, Image, ImageInfo, Matrix, Paint,
     Path, PathBuilder, Point, RRect, Rect, TileMode, paint,

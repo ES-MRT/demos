@@ -1,11 +1,11 @@
 //! Ink in water: a velocity field that is kept free of sources and sinks, and a pigment field that it carries.
 //! Lengths are in stage heights, so the flow looks the same at every size and resolution.
 
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::{ShaderFunction, Texture};
 use std::f32::consts::TAU;
 use std::hash::{BuildHasher, Hasher, RandomState};
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::{ShaderFunction, Texture};
 use skia_safe::{
     BlendMode, Canvas as SkCanvas, Color, ColorType, FilterMode, Paint, Point, TileMode,
     image_filters,

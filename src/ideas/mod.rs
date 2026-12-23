@@ -10,7 +10,7 @@ pub mod fluid_ink;
 mod fluid_ink_scene;
 pub mod foil_card;
 mod foil_card_scene;
-mod hand;
+mod keys;
 pub mod light_table;
 mod light_table_scene;
 pub mod liquid_swipe;

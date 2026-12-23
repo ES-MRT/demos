@@ -2,12 +2,12 @@
 //! Lengths are in reaches: 1 is as far as a dot can feel another. The world is a torus: what leaves on the right comes
 //! back on the left.
 
-use bk::canvas::{CanvasContext, Drawing};
-use bk::shader::ShaderFunction;
 use std::hash::{BuildHasher, RandomState};
 use std::ops::Range;
 use std::thread;
 
+use bk::canvas::{CanvasContext, Drawing};
+use bk::shader::ShaderFunction;
 use skia_safe::{BlendMode, Color, Paint, Point, Vertices, vertices::VertexMode};
 
 pub const KINDS: usize = 6;

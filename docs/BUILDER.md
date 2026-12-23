@@ -16,7 +16,7 @@ answer the same: same layout to the pixel or two, same texts, colours, timing, c
   the kit later: small public API with SwiftUI's name, no page logic inside.
 - `Image::system(Symbol::Named("sf.symbol.name"))` for symbols; `form_page`, `StatusPage`, `run_demo_button` for classic pages;
   `IdeaPage` + `AnimatedCanvas` + `Drawing` for ideas; `use_toasts()` for toasts.
-- An `IdeaPage` stage: keep the scene with `use_scene`, change it with `scene.borrow_mut()` from event handlers and
+- An `IdeaPage` stage: keep the scene with `use_drawing`, change it with `scene.borrow_mut()` from event handlers and
   controls (never hold a borrow over a kit call), draw it with `AnimatedCanvas::new(scene).paused(..)`. A view that renders again
   makes the canvas draw once even when paused. `Drawing::draw` gets `context.{canvas,width,height,scale}` in points.
   Shaders are in `bk::shader::{ShaderFunction, Texture, sampler}`.

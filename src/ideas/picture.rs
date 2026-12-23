@@ -1,10 +1,10 @@
 //! What the card and the stickers share: drawing with SwiftUI's shapes, fonts and gradients, pictures made of it, and
 //! numbers on SwiftUI's springs.
 
-use bk::shader::sampler;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use bk::shader::sampler;
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
 use skia_safe::font_style::{Slant, Weight, Width};

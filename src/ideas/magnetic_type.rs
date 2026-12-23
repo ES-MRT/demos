@@ -1,12 +1,12 @@
 use bk::animation::use_reduced_motion;
 use bk::canvas::{AnimatedCanvas, use_drawing};
+use bk::gesture::HoverPhase;
 use bk::prelude::*;
 
 use super::flap_board::field_on_glass;
 use super::magnetic_type_scene::{MagneticTypeScene, Mode, paper};
 use crate::layout::{IdeaPage, Source, Study};
 use crate::page::Page;
-use crate::stage_drag::location;
 
 pub const STUDY: Study = Study {
     page: Page::MagneticType,
@@ -70,22 +70,19 @@ impl Component for MagneticTypePage {
         }
         let spoken = scene.borrow().spoken();
 
-        let (hovered, left, typed, adjusted) =
-            (scene.clone(), scene.clone(), scene.clone(), scene.clone());
+        let (hovered, typed, adjusted) = (scene.clone(), scene.clone(), scene.clone());
         let stage = rect()
             .expanded()
             .a11y_id(focus)
             .on_pointer_down(move |_| focus.request_focus())
-            .on_pointer_move(move |event: Event<PointerEventData>| {
+            .on_continuous_hover(move |phase| {
                 let mut scene = hovered.borrow_mut();
-                scene.pointer = Some(location(&event));
-                if scene.spot.take().is_some() || reduce_motion {
-                    *nudges.write() += 1;
-                }
-            })
-            .on_pointer_leave(move |_| {
-                left.borrow_mut().pointer = None;
-                if reduce_motion {
+                scene.pointer = match phase {
+                    HoverPhase::Active(place) => Some(place.into()),
+                    HoverPhase::Ended => None,
+                };
+                let moves_spot = scene.pointer.is_some() && scene.spot.take().is_some();
+                if moves_spot || reduce_motion {
                     *nudges.write() += 1;
                 }
             })
