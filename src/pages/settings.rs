@@ -8,6 +8,7 @@ use bk::platform::Timers;
 use bk::prelude::*;
 use bk::views::feedback::ContentUnavailableView;
 use bk::views::navigation_stack::{NavigationPath, NavigationStack};
+use bk::views::toast::{Toasts, use_toasts};
 use torin::prelude::{Gaps, Position};
 
 use super::split_views::window_page;
@@ -15,7 +16,6 @@ use crate::commands::use_commands;
 use crate::grouped::{Scrolled, described, grouped_form, title_bar};
 use crate::layout::{is_window_active, run_demo_button};
 use crate::symbols::SystemImage;
-use crate::toasts::{Toasts, use_toasts};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Tab {
@@ -222,7 +222,7 @@ impl Component for SettingsView {
                 rect()
                     .width(Size::fill())
                     .height(Size::px(728.0 - BAR))
-                    .child(Toasts(content)),
+                    .child(Toasts::new(content)),
             )
     }
 }

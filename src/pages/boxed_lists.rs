@@ -7,6 +7,7 @@ use bk::pasteboard::Pasteboard;
 use bk::prelude::*;
 use bk::views::feedback::ContentUnavailableView;
 use bk::views::group::DisclosureGroup;
+use bk::views::toast::{ToastQueue, use_toasts};
 use ctdesign::LIST_GROUP;
 use torin::prelude::{Content, Gaps, Position};
 
@@ -14,7 +15,6 @@ use crate::controls::{BorderlessButton, control_row, form_field, labeled, lifted
 use crate::layout::form_page;
 use crate::page::Page;
 use crate::symbols::SystemImage;
-use crate::toasts::use_toasts;
 
 #[derive(PartialEq)]
 pub struct BoxedListsPage;
@@ -229,7 +229,7 @@ fn titled(title: &'static str, subtitle: &'static str) -> VStack {
         )
 }
 
-fn button_rows(toasts: crate::toasts::ToastQueue) -> Element {
+fn button_rows(toasts: ToastQueue) -> Element {
     let button = move |title: &'static str| {
         Button::new(title)
             .size(ControlSize::ExtraLarge)

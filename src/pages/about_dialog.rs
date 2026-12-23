@@ -6,6 +6,7 @@ use bk::platform::WindowControls;
 use bk::prelude::*;
 use bk::views::feedback::Sheet;
 use bk::views::navigation_stack::{NavigationPath, NavigationStack};
+use bk::views::toast::{Toasts, use_toasts};
 use torin::prelude::Gaps;
 
 use super::split_views::window_page;
@@ -15,7 +16,6 @@ use crate::grouped::{Scrolled, grouped_form, title_bar};
 use crate::layout::{StatusPage, is_window_active, run_demo_button};
 use crate::page::Page;
 use crate::symbols::SystemImage;
-use crate::toasts::{Toasts, use_toasts};
 
 const WIDTH: f32 = 420.0;
 const HEIGHT: f32 = 560.0;
@@ -317,7 +317,7 @@ impl Component for AboutView {
                 rect()
                     .width(Size::fill())
                     .height(Size::px(height))
-                    .child(Toasts(LinksInside(stack.into_element()).into_element())),
+                    .child(Toasts::new(LinksInside(stack.into_element()))),
             )
             .maybe_child(self.on_done.clone().map(sheet_footer))
     }

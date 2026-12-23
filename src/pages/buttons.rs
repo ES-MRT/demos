@@ -1,11 +1,11 @@
 use bk::buttons::ComboButton;
 use bk::menu::MenuItem;
 use bk::prelude::*;
+use bk::views::toast::use_toasts;
 
 use crate::layout::form_page;
 use crate::page::Page;
 use crate::symbols::SystemImage;
-use crate::toasts::use_toasts;
 
 #[derive(PartialEq)]
 pub struct ButtonsPage;
