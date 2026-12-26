@@ -13,6 +13,11 @@ BK-Demo aims to be Swift Demo in every respect, on macOS and on Malaysia: the sa
 timing, controls, gestures and keys. Swift Demo is always the reference. It only runs on macOS, so BK-Demo on Malaysia
 is compared with Swift Demo on a Mac.
 
+| Swift Demo on macOS | BK-Demo on macOS | BK-Demo on Malaysia |
+|---|---|---|
+| ![Boxed Lists in Swift Demo](docs/shots/swift/boxedLists.png) | ![Boxed Lists in BK-Demo on macOS](docs/shots/bk/boxedLists.png) | ![Boxed Lists in BK-Demo on Malaysia](docs/shots/malaysia/boxedLists.png) |
+| ![Foil Card in Swift Demo](docs/shots/swift/foilCard.jpg) | ![Foil Card in BK-Demo on macOS](docs/shots/bk/foilCard.jpg) | ![Foil Card in BK-Demo on Malaysia](docs/shots/malaysia/foilCard.jpg) |
+
 A difference between the two is one of these:
 
 - **Something to fix**, in BK-Demo or in BarrierKit. What the kit lacked was first built in BK-Demo, compared with
@@ -27,22 +32,22 @@ The code, texts and icons of both apps are original.
 
 ## What is inside
 
-Both apps have the same 34 pages in the same order. [The pages](docs/PAGES.md) describes each one, with the elements it
-uses in each app and their documentation.
+Both apps have the same 34 pages in the same order. [The pages](docs/PAGES.md) explains each one with captures of both apps,
+the elements it uses and their documentation.
 
 | Section | Pages |
 |---|---|
-| (no title) | Welcome |
-| [Navigation](docs/PAGES.md#navigation) | Navigation View, Split Views, View Switcher, Tab View, Bottom Sheet, Carousel |
-| [Controls](docs/PAGES.md#controls) | Boxed Lists, Toggle Groups, Buttons |
-| [Display](docs/PAGES.md#display) | Banner, Toasts, Spinner, Avatar |
-| [Dialogs](docs/PAGES.md#dialogs) | Alert Dialog, About Dialog |
-| [Layout](docs/PAGES.md#layout) | Clamp, Wrap Box, Multi-Layout View |
-| [Miscellaneous](docs/PAGES.md#miscellaneous) | Style Classes, Animations |
-| [Color and Light](docs/PAGES.md#color-and-light) | Living Gradient, Light Table, Foil Card, Dithered Globe |
-| [Matter](docs/PAGES.md#matter) | Fluid Ink, Dust, Sticker Peel, Particle Life, Liquid Swipe |
-| [Type](docs/PAGES.md#type) | Text Flow, Flap Board, Magnetic Type |
-| [Mini Apps](docs/PAGES.md#mini-apps) | Messages |
+| (no title) | [Welcome](docs/PAGES.md#welcome) |
+| [Navigation](docs/PAGES.md#navigation) | [Navigation View](docs/PAGES.md#navigation-view), [Split Views](docs/PAGES.md#split-views), [View Switcher](docs/PAGES.md#view-switcher), [Tab View](docs/PAGES.md#tab-view), [Bottom Sheet](docs/PAGES.md#bottom-sheet), [Carousel](docs/PAGES.md#carousel) |
+| [Controls](docs/PAGES.md#controls) | [Boxed Lists](docs/PAGES.md#boxed-lists), [Toggle Groups](docs/PAGES.md#toggle-groups), [Buttons](docs/PAGES.md#buttons) |
+| [Display](docs/PAGES.md#display) | [Banner](docs/PAGES.md#banner), [Toasts](docs/PAGES.md#toasts), [Spinner](docs/PAGES.md#spinner), [Avatar](docs/PAGES.md#avatar) |
+| [Dialogs](docs/PAGES.md#dialogs) | [Alert Dialog](docs/PAGES.md#alert-dialog), [About Dialog](docs/PAGES.md#about-dialog) |
+| [Layout](docs/PAGES.md#layout) | [Clamp](docs/PAGES.md#clamp), [Wrap Box](docs/PAGES.md#wrap-box), [Multi-Layout View](docs/PAGES.md#multi-layout-view) |
+| [Miscellaneous](docs/PAGES.md#miscellaneous) | [Style Classes](docs/PAGES.md#style-classes), [Animations](docs/PAGES.md#animations) |
+| [Color and Light](docs/PAGES.md#color-and-light) | [Living Gradient](docs/PAGES.md#living-gradient), [Light Table](docs/PAGES.md#light-table), [Foil Card](docs/PAGES.md#foil-card), [Dithered Globe](docs/PAGES.md#dithered-globe) |
+| [Matter](docs/PAGES.md#matter) | [Fluid Ink](docs/PAGES.md#fluid-ink), [Dust](docs/PAGES.md#dust), [Sticker Peel](docs/PAGES.md#sticker-peel), [Particle Life](docs/PAGES.md#particle-life), [Liquid Swipe](docs/PAGES.md#liquid-swipe) |
+| [Type](docs/PAGES.md#type) | [Text Flow](docs/PAGES.md#text-flow), [Flap Board](docs/PAGES.md#flap-board), [Magnetic Type](docs/PAGES.md#magnetic-type) |
+| [Mini Apps](docs/PAGES.md#mini-apps) | [Messages](docs/PAGES.md#messages) |
 
 ## Build and compare
 
@@ -77,7 +82,7 @@ folders are in [swift-demo/README.md](swift-demo/README.md) and [bk-demo/README.
 
 | Document | What it says |
 |---|---|
-| [docs/PAGES.md](docs/PAGES.md) | Each page, its elements in both apps, and what differs on Malaysia |
+| [docs/PAGES.md](docs/PAGES.md) | Each page explained, with captures, its elements in both apps, and what differs on Malaysia |
 | [swift-demo/docs/MAPPING.md](swift-demo/docs/MAPPING.md) | Each libadwaita element, its macOS element and Apple's page for it |
 | [swift-demo/docs/INVENTORY.md](swift-demo/docs/INVENTORY.md) | Every feature of Adwaita Demo and how Swift Demo covers it |
 | [swift-demo/docs/ideas](swift-demo/docs/ideas) | The technique of each page of ideas, with its sources |
