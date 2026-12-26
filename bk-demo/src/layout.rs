@@ -507,6 +507,51 @@ impl<T: Clone + PartialEq + 'static> Component for SelectableRows<T> {
     }
 }
 
+/// Whether a new window still has to focus its first control, as AppKit does while macOS's Keyboard Navigation is on.
+pub fn use_first_focus() -> State<bool> {
+    use_state(keyboard_navigation)
+}
+
+#[cfg(target_os = "macos")]
+fn keyboard_navigation() -> bool {
+    objc2::MainThreadMarker::new().is_some_and(|main| {
+        objc2_app_kit::NSApplication::sharedApplication(main).isFullKeyboardAccessEnabled()
+    })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keyboard_navigation() -> bool {
+    false
+}
+
+/// The control that takes the focus, once, when its window opens.
+#[derive(PartialEq)]
+pub struct FirstControl {
+    pub wants_focus: State<bool>,
+    pub control: Element,
+}
+
+impl Component for FirstControl {
+    fn render(&self) -> impl IntoElement {
+        let target = use_focus_state::<()>();
+        let mut wants_focus = self.wants_focus;
+        // After the control has mounted, or it could not be focused yet.
+        use_after_side_effect(move || {
+            if *wants_focus.peek() {
+                wants_focus.set(false);
+                // The ring shows only in keyboard mode.
+                Platform::get()
+                    .current_window()
+                    .navigation_mode
+                    .clone()
+                    .set(NavigationMode::Keyboard);
+                target.set(Some(()));
+            }
+        });
+        self.control.clone().focused(target, ())
+    }
+}
+
 fn neighbour<T: Clone + PartialEq>(items: &[T], current: &T, down: bool) -> Option<T> {
     let next = match items.iter().position(|item| item == current) {
         Some(at) if down => at + 1,
@@ -520,7 +565,39 @@ fn neighbour<T: Clone + PartialEq>(items: &[T], current: &T, down: bool) -> Opti
 
 #[cfg(test)]
 mod tests {
-    use super::neighbour;
+    use super::*;
+    use crate::pages::split_views::driver::{label, open, press, settle};
+
+    /// Two buttons that say which of them has the focus; the window wants it on the first.
+    #[derive(PartialEq)]
+    struct Pair;
+
+    impl Component for Pair {
+        fn render(&self) -> impl IntoElement {
+            let wants_focus = use_state(|| true);
+            let mut presses = use_state(|| [0, 0]);
+            rect()
+                .child(FirstControl {
+                    wants_focus,
+                    control: Button::new("First")
+                        .on_press(move |_| presses.write()[0] += 1)
+                        .into_element(),
+                })
+                .child(Button::new("Second").on_press(move |_| presses.write()[1] += 1))
+                .child(Text::new(format!("{:?}", *presses.read())))
+        }
+    }
+
+    #[test]
+    fn the_first_control_takes_the_focus_once() {
+        let mut window = open(|| Pair.into_element(), 400.0);
+        press(&mut window, NamedKey::Enter);
+        assert!(label(&window, "[1, 0]").is_some());
+        press(&mut window, NamedKey::Tab);
+        press(&mut window, NamedKey::Enter);
+        settle(&mut window);
+        assert!(label(&window, "[1, 1]").is_some());
+    }
 
     #[test]
     fn the_arrows_stop_at_the_ends_and_enter_a_list_that_hides_the_selection() {

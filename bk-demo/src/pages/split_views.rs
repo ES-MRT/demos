@@ -5,7 +5,7 @@ use bk::views::navigation_stack::{NavigationPath, NavigationStack};
 use bk::views::split::{NarrowSidebar, SidebarLayout};
 use torin::prelude::{Gaps, Position};
 
-use crate::layout::{StatusPage, run_demo_button};
+use crate::layout::{FirstControl, StatusPage, run_demo_button, use_first_focus};
 use crate::page::{DemoWindow, Page};
 
 /// The widest window with the narrow layout.
@@ -118,6 +118,7 @@ impl Component for OverlaySplitDemo {
         let mut width = use_state(|| 0.0f32);
         let mut is_shown = use_state(|| true);
         let side = use_state(|| 0usize);
+        let wants_focus = use_first_focus();
         let inspector_width = use_state(|| 220.0f32);
         let is_leading = *side.read() == 0;
         let shown = *is_shown.read();
@@ -134,13 +135,14 @@ impl Component for OverlaySplitDemo {
                 bar.toolbar(sidebar_toggle(placement, is_leading, is_shown)),
                 Floating {
                     side,
+                    wants_focus,
                     is_shown,
                     width: *width.read(),
                 },
             )
         } else if is_leading {
             SplitView::new(
-                SplitSidebar(SidebarPane { side }.into_element()),
+                SplitSidebar(SidebarPane { side, wants_focus }.into_element()),
                 under_bar(DetailBar("Overlay Split View"), content_pane()),
             )
             .sidebar_width(220.0)
@@ -160,7 +162,10 @@ impl Component for OverlaySplitDemo {
                     )),
                     content_pane(),
                 ))
-                .inspector(SidebarPane { side }, shown && *width.read() > COLUMNS_FIT)
+                .inspector(
+                    SidebarPane { side, wants_focus },
+                    shown && *width.read() > COLUMNS_FIT,
+                )
                 .inspector_column_width(180.0, 280.0, inspector_width)
                 .into_element()
         };
@@ -190,6 +195,7 @@ impl Component for OverlaySplitDemo {
 #[derive(PartialEq)]
 struct Floating {
     side: State<usize>,
+    wants_focus: State<bool>,
     is_shown: State<bool>,
     width: f32,
 }
@@ -254,7 +260,10 @@ impl Component for Floating {
                         rect()
                             .width(Size::px(PANEL))
                             .height(Size::fill())
-                            .child(SidebarPane { side: self.side })
+                            .child(SidebarPane {
+                                side: self.side,
+                                wants_focus: self.wants_focus,
+                            })
                             .glass_effect(
                                 Glass::REGULAR,
                                 Shape::RoundedRectangle {
@@ -285,6 +294,7 @@ fn dragged(shown: bool, is_leading: bool, start: f32, moved: f32, width: f32) ->
 #[derive(PartialEq)]
 struct SidebarPane {
     side: State<usize>,
+    wants_focus: State<bool>,
 }
 
 impl Component for SidebarPane {
@@ -294,21 +304,26 @@ impl Component for SidebarPane {
         } else {
             "sidebar.right"
         };
-        Unavailable::new("Sidebar", symbol).actions(
-            SegmentedControl::new("Sidebar Position", self.side)
+        let is_active = crate::layout::is_window_active();
+        Unavailable::new("Sidebar", symbol).actions(FirstControl {
+            wants_focus: self.wants_focus,
+            control: SegmentedControl::new("Sidebar Position", self.side)
                 .segment("Start")
                 .segment("End")
                 .size(ControlSize::Large)
-                .style(|style| SegmentedControlStyle {
+                .style(move |style| SegmentedControlStyle {
                     equal_segments: true,
-                    selected: StateValue::new(ShapeStyle::Color(Rgba {
-                        a: 0.11,
-                        ..Palette::current().label
-                    })),
-                    selected_label: style.label.clone(),
+                    selected: match is_active {
+                        true => style.selected,
+                        false => StateValue::new(ShapeStyle::Color(Rgba {
+                            a: 0.11,
+                            ..Palette::current().label
+                        })),
+                    },
                     ..style
-                }),
-        )
+                })
+                .into_element(),
+        })
     }
 }
 

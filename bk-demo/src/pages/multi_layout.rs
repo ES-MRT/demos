@@ -1,8 +1,9 @@
 use bk::prelude::*;
+use ctdesign::TEXT_FIELD;
 use torin::prelude::{Gaps, Position};
 
 use super::split_views::under_bar;
-use crate::layout::{StatusPage, run_demo_button};
+use crate::layout::{StatusPage, is_window_active, run_demo_button};
 use crate::page::{DemoWindow, Page};
 
 /// Opens the demo of one tree of views with two layouts.
@@ -120,6 +121,7 @@ struct Pane {
 impl Component for Pane {
     fn render(&self) -> impl IntoElement {
         let text = use_state(String::new);
+        let focus = use_focus_state::<()>();
         let is_on_glass = self.is_on_glass;
         rect()
             .expanded()
@@ -131,21 +133,34 @@ impl Component for Pane {
                     .font(LARGE_TITLE)
                     .a11y_role(AccessibilityRole::Heading),
             )
-            .child(rect().width(Size::fill()).max_width(Size::px(180.0)).child(
-                TextField::new(text, self.prompt).style(move |style| {
-                    if !is_on_glass {
-                        return style;
-                    }
-                    // On glass AppKit fills the field instead of framing it.
-                    TextFieldStyle {
-                        background: StateValue::new(ShapeStyle::Color(Rgba {
-                            a: 0.06,
-                            ..Palette::current().label
-                        })),
-                        border: StateValue::new(ShapeStyle::Clear).focused(ShapeStyle::Accent),
-                        ..style
-                    }
-                }),
-            ))
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .max_width(Size::px(180.0))
+                    // AppKit's ring, which goes away while the window is not in front.
+                    .maybe(focus.get().is_some() && is_window_active(), |field| {
+                        field.focus_ring(TEXT_FIELD.radius, bk::theme::resolved().focus_ring)
+                    })
+                    .child(
+                        TextField::new(text, self.prompt)
+                            .auto_focus(is_on_glass)
+                            .style(move |style| TextFieldStyle {
+                                // On glass AppKit fills the field instead of framing it.
+                                background: match is_on_glass {
+                                    true => StateValue::new(ShapeStyle::Color(Rgba {
+                                        a: 0.06,
+                                        ..Palette::current().label
+                                    })),
+                                    false => style.background,
+                                },
+                                border: StateValue::new(match is_on_glass {
+                                    true => ShapeStyle::Clear,
+                                    false => ShapeStyle::Role(Role::ControlBorder),
+                                }),
+                                ..style
+                            })
+                            .focused(focus, ()),
+                    ),
+            )
     }
 }

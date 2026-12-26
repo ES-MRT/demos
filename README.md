@@ -18,6 +18,18 @@ is compared with Swift Demo on a Mac.
 | ![Boxed Lists in Swift Demo](docs/shots/swift/boxedLists.png) | ![Boxed Lists in BK-Demo on macOS](docs/shots/bk/boxedLists.png) | ![Boxed Lists in BK-Demo on Malaysia](docs/shots/malaysia/boxedLists.png) |
 | ![Foil Card in Swift Demo](docs/shots/swift/foilCard.jpg) | ![Foil Card in BK-Demo on macOS](docs/shots/bk/foilCard.jpg) | ![Foil Card in BK-Demo on Malaysia](docs/shots/malaysia/foilCard.jpg) |
 
+### On Linux, this look needs Malaysia
+
+![BK-Demo on Malaysia's desktop](docs/shots/malaysia/desktop.jpg)
+
+The captures of Linux look like this because BK-Demo is running on
+[Malaysia](https://github.com/ES-MRT/malaysia). BK-Demo does not draw the blur or the glass. Malaysia's compositor draws
+them, when the app asks for them with Malaysia's own Wayland protocols.
+
+On another desktop, such as GNOME, KDE Plasma or sway, BK-Demo opens but looks incomplete. If the desktop does not
+implement those protocols, there is no blur or glass, and flat colors take their place.
+[Outside Malaysia](docs/PAGES.md#outside-malaysia) shows both side by side and lists what is missing.
+
 A difference between the two is one of these:
 
 - **Something to fix**, in BK-Demo or in BarrierKit. What the kit lacked was first built in BK-Demo, compared with

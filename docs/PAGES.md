@@ -8,9 +8,12 @@ A name links to its documentation: Apple's for Swift Demo,
 a link is a smaller part, or belongs to the app itself. [MAPPING.md](../swift-demo/docs/MAPPING.md) has the element of
 libadwaita behind each native page.
 
-The captures of macOS are from 2026-12-25, on macOS 27.3. Those of Malaysia are from 2026-12-23 and show only the content
-of the window. The kit draws its own symbols on Linux, so they differ from Apple's. In the pages that move, the captures
-show different moments.
+The captures are from 2026-12-25, on macOS 27.3 and on Malaysia. The Mac has Keyboard Navigation on, so its windows open
+with a ring around the first control. The kit draws its own symbols on Linux, so they differ from Apple's. In the pages
+that move, the captures show different moments.
+
+**The Linux captures look like this because they are taken on Malaysia.** Its compositor draws the glass and the blur.
+On another desktop BK-Demo looks incomplete: see [Outside Malaysia](#outside-malaysia).
 
 ## Welcome
 
@@ -38,9 +41,9 @@ In Swift Demo the stack, its slide and its Back button come from macOS. In BK-De
 |---|---|---|
 | ![Navigation View in Swift Demo](shots/swift/navigationView.png) | ![Navigation View in BK-Demo on macOS](shots/bk/navigationView.png) | ![Navigation View in BK-Demo on Malaysia](shots/malaysia/navigationView.png) |
 
-| The demo window, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![Navigation View, demo window in Swift Demo](shots/swift/window-navigationView.png) | ![Navigation View, demo window in BK-Demo](shots/bk/window-navigationView.png) |
+| The demo window, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![Navigation View, demo window in Swift Demo](shots/swift/window-navigationView.png) | ![Navigation View, demo window in BK-Demo on macOS](shots/bk/window-navigationView.png) | ![Navigation View, demo window in BK-Demo on Malaysia](shots/malaysia/window-navigationView.png) |
 
 - Page argument: `navigationView`
 - Swift Demo: [`NavigationStack`](https://developer.apple.com/documentation/swiftui/navigationstack), [`navigationDestination`](<https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)>), [`Menu`](https://developer.apple.com/documentation/swiftui/menu)
@@ -56,13 +59,13 @@ Neither macOS nor the kit does this alone: a split view does not become a stack,
 |---|---|---|
 | ![Split Views in Swift Demo](shots/swift/splitViews.png) | ![Split Views in BK-Demo on macOS](shots/bk/splitViews.png) | ![Split Views in BK-Demo on Malaysia](shots/malaysia/splitViews.png) |
 
-| The demo window, the split view, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![Split Views, demo window in Swift Demo](shots/swift/window-navigationSplit.png) | ![Split Views, demo window in BK-Demo](shots/bk/window-navigationSplit.png) |
+| The demo window, the split view, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![Split Views, demo window in Swift Demo](shots/swift/window-navigationSplit.png) | ![Split Views, demo window in BK-Demo on macOS](shots/bk/window-navigationSplit.png) | ![Split Views, demo window in BK-Demo on Malaysia](shots/malaysia/window-navigationSplit.png) |
 
-| The demo window, the overlay, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![Split Views, demo window in Swift Demo](shots/swift/window-overlaySplit.png) | ![Split Views, demo window in BK-Demo](shots/bk/window-overlaySplit.png) |
+| The demo window, the overlay, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![Split Views, demo window in Swift Demo](shots/swift/window-overlaySplit.png) | ![Split Views, demo window in BK-Demo on macOS](shots/bk/window-overlaySplit.png) | ![Split Views, demo window in BK-Demo on Malaysia](shots/malaysia/window-overlaySplit.png) |
 
 - Page argument: `splitViews`
 - Swift Demo: [`NavigationSplitView`](https://developer.apple.com/documentation/swiftui/navigationsplitview), [`inspector`](<https://developer.apple.com/documentation/swiftui/view/inspector(ispresented:content:)>), [`NavigationStack`](https://developer.apple.com/documentation/swiftui/navigationstack)
@@ -78,9 +81,9 @@ SwiftUI's segmented picker shows no icon next to a label, so Swift Demo uses App
 |---|---|---|
 | ![View Switcher in Swift Demo](shots/swift/viewSwitcher.png) | ![View Switcher in BK-Demo on macOS](shots/bk/viewSwitcher.png) | ![View Switcher in BK-Demo on Malaysia](shots/malaysia/viewSwitcher.png) |
 
-| The demo window, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![View Switcher, demo window in Swift Demo](shots/swift/window-viewSwitcher.png) | ![View Switcher, demo window in BK-Demo](shots/bk/window-viewSwitcher.png) |
+| The demo window, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![View Switcher, demo window in Swift Demo](shots/swift/window-viewSwitcher.png) | ![View Switcher, demo window in BK-Demo on macOS](shots/bk/window-viewSwitcher.png) | ![View Switcher, demo window in BK-Demo on Malaysia](shots/malaysia/window-viewSwitcher.png) |
 
 - Page argument: `viewSwitcher`
 - Swift Demo: [`NSSegmentedControl`](https://developer.apple.com/documentation/appkit/nssegmentedcontrol), [`ToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbaritem), [`safeAreaBar`](<https://developer.apple.com/documentation/swiftui/view/safeareabar(edge:alignment:spacing:content:)>)
@@ -300,9 +303,9 @@ SwiftUI keeps the state of a view that stays in the same place in the code, and 
 |---|---|---|
 | ![Multi-Layout View in Swift Demo](shots/swift/multiLayout.png) | ![Multi-Layout View in BK-Demo on macOS](shots/bk/multiLayout.png) | ![Multi-Layout View in BK-Demo on Malaysia](shots/malaysia/multiLayout.png) |
 
-| The demo window, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![Multi-Layout View, demo window in Swift Demo](shots/swift/window-multiLayout.png) | ![Multi-Layout View, demo window in BK-Demo](shots/bk/window-multiLayout.png) |
+| The demo window, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![Multi-Layout View, demo window in Swift Demo](shots/swift/window-multiLayout.png) | ![Multi-Layout View, demo window in BK-Demo on macOS](shots/bk/window-multiLayout.png) | ![Multi-Layout View, demo window in BK-Demo on Malaysia](shots/malaysia/window-multiLayout.png) |
 
 - Page argument: `multiLayout`
 - Swift Demo: [`ZStack`](https://developer.apple.com/documentation/swiftui/zstack), `frame`, `padding`, [`onGeometryChange`](<https://developer.apple.com/documentation/swiftui/view/ongeometrychange(for:of:action:)>)
@@ -320,9 +323,9 @@ Neither side has class names for styles. SwiftUI uses modifiers, and the kit use
 |---|---|---|
 | ![Style Classes in Swift Demo](shots/swift/styleClasses.png) | ![Style Classes in BK-Demo on macOS](shots/bk/styleClasses.png) | ![Style Classes in BK-Demo on Malaysia](shots/malaysia/styleClasses.png) |
 
-| The demo window, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![Style Classes, demo window in Swift Demo](shots/swift/window-styleClasses.png) | ![Style Classes, demo window in BK-Demo](shots/bk/window-styleClasses.png) |
+| The demo window, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![Style Classes, demo window in Swift Demo](shots/swift/window-styleClasses.png) | ![Style Classes, demo window in BK-Demo on macOS](shots/bk/window-styleClasses.png) | ![Style Classes, demo window in BK-Demo on Malaysia](shots/malaysia/window-styleClasses.png) |
 
 - Page argument: `styleClasses`
 - Swift Demo: [`ButtonStyle`](https://developer.apple.com/documentation/swiftui/buttonstyle), [`Font`](https://developer.apple.com/documentation/swiftui/font), [`Material`](https://developer.apple.com/documentation/swiftui/material), `ToggleStyle`, [`Glass`](https://developer.apple.com/documentation/swiftui/glass), [`Form`](https://developer.apple.com/documentation/swiftui/form)
@@ -547,9 +550,9 @@ Bubbles arrive in their own ways: they slam, whisper, shake or hide under ink, a
 |---|---|---|
 | ![Messages in Swift Demo](shots/swift/messages.png) | ![Messages in BK-Demo on macOS](shots/bk/messages.png) | ![Messages in BK-Demo on Malaysia](shots/malaysia/messages.png) |
 
-| The demo window, in Swift Demo | In BK-Demo on macOS |
-|---|---|
-| ![Messages, demo window in Swift Demo](shots/swift/window-messages.png) | ![Messages, demo window in BK-Demo](shots/bk/window-messages.png) |
+| The demo window, in Swift Demo | In BK-Demo on macOS | In BK-Demo on Malaysia |
+|---|---|---|
+| ![Messages, demo window in Swift Demo](shots/swift/window-messages.png) | ![Messages, demo window in BK-Demo on macOS](shots/bk/window-messages.png) | ![Messages, demo window in BK-Demo on Malaysia](shots/malaysia/window-messages.png) |
 
 - Page argument: `messages`
 - Swift Demo: [`KeyframeAnimator`](https://developer.apple.com/documentation/swiftui/keyframeanimator), [`PhaseAnimator`](https://developer.apple.com/documentation/swiftui/phaseanimator), [`TextRenderer`](https://developer.apple.com/documentation/swiftui/textrenderer), [`matchedGeometryEffect`](<https://developer.apple.com/documentation/swiftui/view/matchedgeometryeffect(id:in:properties:anchor:issource:)>), [`Canvas`](https://developer.apple.com/documentation/swiftui/canvas)
@@ -584,3 +587,32 @@ has the whole list. These are the differences in BK-Demo's own code:
 | Tab View | The tabs are AppKit's: they can be dragged, detached and seen in the overview | [The kit draws the tab bar](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/08-windows.md#tabs). The overview and what needs the order of the tabs, such as moving one, are disabled | [tab_windows.rs](../bk-demo/src/pages/tab_windows.rs) |
 | Flap Board | The flaps clatter | It is silent and the sound button is disabled | [flap_board_clatter.rs](../bk-demo/src/ideas/flap_board_clatter.rs) |
 | About Dialog, facts for a bug report | macOS, AppKit and the graphics processor | The name of the distribution, without the graphics processor | [debug_info.rs](../bk-demo/src/debug_info.rs) |
+
+## Outside Malaysia
+
+BK-Demo looks like Swift Demo on Linux because it runs on [Malaysia](https://github.com/ES-MRT/malaysia). The app does not
+blur anything itself. It tells the compositor where its glass is, and Malaysia's compositor draws the glass, the blur and
+the edge of the window.
+
+The app asks for them with Malaysia's own Wayland protocols, `limitless`, which are in
+[BarrierKit](https://github.com/ES-MRT/barrierkit/tree/main/crates/limitless/protocols). A desktop that does not implement
+them, such as GNOME, KDE Plasma or sway, gives the app no blur. BK-Demo still opens there, with flat fills in place of the
+glass.
+
+This is the same program, on the same day, on both kinds of desktop:
+
+| On Malaysia | On sway, without Malaysia's protocols |
+|---|---|
+| ![Light Table in BK-Demo on Malaysia](shots/malaysia/lightTable.jpg) | ![Light Table in BK-Demo on sway](shots/other/lightTable.jpg) |
+| ![Multi-Layout's window in BK-Demo on Malaysia](shots/malaysia/window-multiLayout.png) | ![Multi-Layout's window in BK-Demo on sway](shots/other/window-multiLayout.png) |
+
+| Without | What is missing | What the kit does instead |
+|---|---|---|
+| `limitless_effects_v1` | The blur and the glass of the sidebar, the bars, the panels, the menus and the sheets | [Fills them with a flat color](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/15-backdrops-and-media.md#who-draws-the-blur) |
+| `limitless_window_style_v1` | The frame of the window and of its popups, and the glass knob of a slider or a switch while it is held | [Draws the frame itself](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/09-titlebars.md#frame-lines-outside-malaysia), and an opaque knob |
+| `limitless_focus_manager_v1` | The tint that the wallpaper gives to a window, and focus mode | Uses the plain colors and the desktop's own full screen |
+| `org_kde_kwin_appmenu_manager`, which is KDE's | The app's menus in a menu bar at the top of the screen | Nothing: the menus do not show |
+
+The [table of protocols](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/18-platform.md#wayland-protocols) in
+BarrierKit's guide has every one, with its version. A desktop that implements them gets the same look as Malaysia. Only
+sway was tried here; GNOME and KDE Plasma were not.

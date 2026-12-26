@@ -5,7 +5,7 @@ use bk::views::navigation_stack::{NavigationPath, NavigationStack};
 use bk::views::table::Visibility;
 
 use super::split_views::{is_escape, under_bar, window_page};
-use crate::layout::{StatusPage, run_demo_button};
+use crate::layout::{FirstControl, StatusPage, run_demo_button, use_first_focus};
 use crate::page::{DemoWindow, Page};
 
 /// Opens the demo of a stack of pages.
@@ -39,6 +39,7 @@ pub struct NavigationViewDemo;
 impl Component for NavigationViewDemo {
     fn render(&self) -> impl IntoElement {
         let mut path = use_state(NavigationPath::<Route>::new);
+        let wants_focus = use_first_focus();
         let window = use_dismiss_window();
         let route = path.read().clone().pop().unwrap_or_default();
         let bar = Titlebar::new()
@@ -84,9 +85,11 @@ impl Component for NavigationViewDemo {
             })
             .child(under_bar(
                 bar,
-                NavigationStack::new(path, page(path, Vec::new()), move |route: &Route| {
-                    page(path, route.clone())
-                }),
+                NavigationStack::new(
+                    path,
+                    page(path, Vec::new(), wants_focus),
+                    move |route: &Route| page(path, route.clone(), wants_focus),
+                ),
             ))
     }
 }
@@ -104,7 +107,7 @@ fn earlier(route: &[u32]) -> Vec<(usize, u32)> {
         .collect()
 }
 
-fn page(mut path: State<NavigationPath<Route>>, route: Route) -> Element {
+fn page(mut path: State<NavigationPath<Route>>, route: Route, wants_focus: State<bool>) -> Element {
     let number = *route.last().unwrap_or(&1);
     let open = move |title: &'static str, next: u32| {
         let route = route.clone();
@@ -119,7 +122,14 @@ fn page(mut path: State<NavigationPath<Route>>, route: Route) -> Element {
         .into_element()
     };
     let content = match number {
-        1 => vec![open("Open Page 2", 2), open("Open Page 3", 3)],
+        1 => vec![
+            FirstControl {
+                wants_focus,
+                control: open("Open Page 2", 2),
+            }
+            .into_element(),
+            open("Open Page 3", 3),
+        ],
         2 => vec![open("Open Page 4", 4)],
         4 => vec![open("Open Page 3", 3)],
         _ => vec![

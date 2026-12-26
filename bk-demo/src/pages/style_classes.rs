@@ -10,7 +10,7 @@ use torin::prelude::{Area, Content, Position};
 use super::split_views::{cover, under_bar};
 use super::style_windows::is_development;
 use super::toggle_groups::IconPicker;
-use crate::layout::{StatusPage, run_demo_button};
+use crate::layout::{FirstControl, StatusPage, run_demo_button, use_first_focus};
 use crate::page::{DemoWindow, Page};
 
 /// Opens the demo of the styles that the kit's elements take.
@@ -45,6 +45,7 @@ impl Component for StyleClassesDemo {
     fn render(&self) -> impl IntoElement {
         let mut width = use_state(|| 0.0f32);
         let shows_progress = use_state(|| false);
+        let wants_focus = use_first_focus();
         let open = use_open_window();
         let is_narrow = *width.read() <= NARROW;
         let mut scrolled_width = use_state(|| 0.0f32);
@@ -59,7 +60,7 @@ impl Component for StyleClassesDemo {
             sample_section(
                 "Buttons",
                 "Style, shape, size and role combine freely. Add a tint for a colour of your own.",
-                [button_grid(is_narrow), ButtonShapes.into_element()],
+                [button_grid(is_narrow, wants_focus), ButtonShapes.into_element()],
             ),
             sample_section(
                 "Text Fields",
@@ -283,7 +284,7 @@ fn dark_glass(radius: f32) -> Rect {
 
 // Buttons
 
-fn button_grid(is_narrow: bool) -> Element {
+fn button_grid(is_narrow: bool, wants_focus: State<bool>) -> Element {
     let is_active = crate::layout::is_window_active();
     let button = |title| Button::new(title).width(Size::fill());
     let prominent = move |fill: ShapeStyle| {
@@ -300,7 +301,11 @@ fn button_grid(is_narrow: bool) -> Element {
         if is_narrow { 2 } else { 4 },
         6.0,
         vec![
-            button("Regular").into_element(),
+            FirstControl {
+                wants_focus,
+                control: button("Regular").into_element(),
+            }
+            .into_element(),
             rect()
                 .width(Size::fill())
                 .help(".style(ButtonStyle::borderless)")
@@ -584,13 +589,17 @@ struct Floating(State<usize>);
 impl Component for Floating {
     fn render(&self) -> impl IntoElement {
         let label = Palette::current().label;
+        let is_active = crate::layout::is_window_active();
         dark_glass(14.0)
             .width(Size::fill())
             .help(".glass_effect(Glass::REGULAR, Shape::Capsule)")
             .child(capsule_picker("Floating", self.0).style(move |style| {
                 let ink = StateValue::new(ShapeStyle::Color(label));
                 SegmentedControlStyle {
-                    selected: StateValue::new(ShapeStyle::Color(Rgba { a: 0.2, ..label })),
+                    selected: match is_active {
+                        true => style.selected,
+                        false => StateValue::new(ShapeStyle::Color(Rgba { a: 0.2, ..label })),
+                    },
                     selected_label: ink.clone(),
                     label: ink,
                     ..style

@@ -27,6 +27,10 @@ open "build/BK Demo.app" --args -page fluidInk -appearance dark -study YES
 open "build/BK Demo.app" --args -window styleClasses
 ```
 
+On Linux the glass and the blur come from the desktop: [Malaysia](https://github.com/ES-MRT/malaysia) draws them. On any
+desktop without Malaysia's protocols the app opens with flat colors in their place; see
+[Outside Malaysia](../docs/PAGES.md#outside-malaysia).
+
 On Linux, `cargo build --release` is enough; light or dark is the choice of the desktop there. For the name and icon in a dock, copy `data/local.bk-demo.desktop` to
 `~/.local/share/applications` and `data/local.bk-demo.png` to `~/.local/share/icons/hicolor/512x512/apps`.
 
