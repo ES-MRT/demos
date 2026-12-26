@@ -1,0 +1,28 @@
+[package]
+name = "bk-demo"
+description = "A tour of BarrierKit, the counterpart of Swift Demo."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[dependencies]
+bk = { git = "https://github.com/ES-MRT/barrierkit", branch = "main" }
+ctdesign = { git = "https://github.com/ES-MRT/barrierkit", branch = "main" }
+freya-core = "=0.5.4"
+freya-animation = "=0.5.4"
+freya-engine = "=0.5.4"
+skia-safe = { package = "freya-skia-safe", version = "=0.104.0" }
+torin = "=0.5.4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
+
+[dev-dependencies]
+bk = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", features = ["testing"] }
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"

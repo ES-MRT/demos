@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=BK-Demo
+Comment=A tour of the elements of BarrierKit
+Exec=bk-demo
+Icon=local.bk-demo
+Categories=Development;
