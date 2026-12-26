@@ -3,6 +3,8 @@
 A tour of the native elements of macOS, written in SwiftUI, with AppKit only where SwiftUI has nothing. It covers the
 same ground as Adwaita Demo, page by page, to compare both toolkits. The code, texts and icon are original.
 
+It is the reference for [BK-Demo](../bk-demo), the same app built with BarrierKit.
+
 Every page ends with the elements it is made of and what macOS does not have.
 
 ## Build and Run
@@ -33,6 +35,7 @@ swift test --cache-path .build/cache
 
 ## Layout
 
+- [`../docs/PAGES.md`](../docs/PAGES.md): what each page shows and its elements, in both apps
 - `Sources/SwiftDemo`: the app, the shared page layout, toasts and the tab windows
 - `Sources/SwiftDemo/Pages`: one file per page
 - `Sources/SwiftDemo/Messages`: the Messages mini app; `-window messages -play slam` plays an effect after launch

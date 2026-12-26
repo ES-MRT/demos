@@ -1,7 +1,7 @@
 # Rules for builders of BK-Demo
 
-BK-Demo is the Swift demo (`/Volumes/Ext-SSD/Dev/src/swift-demo`) built again from zero in Rust with BarrierKit
-(`/Volumes/Ext-SSD/Dev/src/barrierkit`, read only). The owner puts both apps side by side: a page has to look, move and
+BK-Demo is the Swift demo (`swift-demo` in this repository) built again from zero in Rust with BarrierKit
+(`barrierkit`, next to this repository, read only). The owner puts both apps side by side: a page has to look, move and
 answer the same: same layout to the pixel or two, same texts, colours, timing, controls and gestures.
 
 ## Before writing

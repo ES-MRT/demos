@@ -1,6 +1,6 @@
 # BK-Demo
 
-The Swift Demo built again from zero in Rust with [BarrierKit](https://github.com/ES-MRT/barrierkit): the same 34
+[Swift Demo](../swift-demo) built again from zero in Rust with [BarrierKit](https://github.com/ES-MRT/barrierkit): the same 34
 pages, demo windows, texts and shaders, and Messages, a mini app of bubbles, reactions and effects, to put both apps
 side by side. The code, texts and icon are original.
 
@@ -13,7 +13,7 @@ technique under How It Works.
 
 ## Build and Run
 
-Needs Rust and a checkout of BarrierKit next to this folder (see `.cargo/config.toml`).
+Needs Rust and a checkout of BarrierKit next to this repository (see `.cargo/config.toml`).
 
 ```sh
 ./build.sh
@@ -37,10 +37,12 @@ cargo test
 tools/pair.sh fluidInk buttons   # build/shots/pair.png: the Swift demo on the left, this one on the right
 ```
 
-`tools/pair.sh` needs captures of the Swift demo in `build/ref`, which are not in the repository.
+`tools/pair.sh` needs captures of the Swift demo in `build/ref` and the helpers `winid` and `sheet` in `build/tools`, which are not in
+the repository.
 
 ## Layout
 
+- [`../docs/PAGES.md`](../docs/PAGES.md): what each page shows, its elements and what differs on Linux
 - `src/layout.rs`, `src/page.rs`: what every page shares, and the list of pages
 - `src/pages`, `src/ideas`: one file per page
 - `src/messages`: the mini app; `-play slam` and other names play a moment of it at launch

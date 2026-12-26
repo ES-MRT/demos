@@ -1,4 +1,4 @@
-# Build against the BarrierKit checkout next to this folder.
+# Build against the BarrierKit checkout next to this repository.
 [patch."https://github.com/ES-MRT/barrierkit"]
-bk = { path = "../barrierkit/crates/bk" }
-ctdesign = { path = "../barrierkit/crates/ctdesign" }
+bk = { path = "../../barrierkit/crates/bk" }
+ctdesign = { path = "../../barrierkit/crates/ctdesign" }
