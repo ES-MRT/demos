@@ -257,7 +257,7 @@ fn button_rows(toasts: ToastQueue) -> Element {
                 .child(Text::new("Add Calendar"))
                 .child(Image::system(Symbol::Named("chevron.forward")))
         }))
-        .child(button("Delete Event").role(ButtonRole::Destructive))
+        .child(button("Delete Event"))
         .child(button("Search").style(ButtonStyle::bordered_prominent))
         .into_element()
 }

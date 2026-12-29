@@ -247,7 +247,7 @@ The system and the kit place the buttons themselves, side by side or stacked. In
 
 - Page argument: `alertDialog`
 - Swift Demo: [`alert`](<https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:actions:message:)>), [`ButtonRole`](https://developer.apple.com/documentation/swiftui/buttonrole), `keyboardShortcut`
-- BK-Demo: [`Alert`](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/11-views.md#alert), `Alert::accessory_view`, [`ButtonRole`](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/05-controls.md#buttons)
+- BK-Demo: [`Alert`](https://github.com/ES-MRT/barrierkit/blob/main/docs/barrierkit/11-views.md#alert), `Alert::accessory_view`
 
 ### About Dialog
 

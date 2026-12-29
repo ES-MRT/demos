@@ -347,7 +347,7 @@ impl Component for IdeaPage {
 }
 
 /// A control of an [`IdeaPage`] after its title, as SwiftUI shows a labelled picker or slider.
-pub fn labeled(title: &'static str, control: impl IntoElement) -> HStack {
+pub fn labeled(title: &'static str, control: impl IntoElement + 'static) -> HStack {
     HStack::new()
         .spacing(9.0)
         .child(ControlTitle(title))

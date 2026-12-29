@@ -24,7 +24,7 @@ impl Component for AlertDialogPage {
         rect()
             .expanded()
             .child(
-                StatusPage::new(Page::AlertDialog, "Alert, Alert::accessory_view, ButtonRole")
+                StatusPage::new(Page::AlertDialog, "Alert, Alert::accessory_view")
                     .note("The kit places the buttons itself, side by side or stacked. Return saves, Escape cancels and Command-D discards.")
                     .child(run_demo_button("Show Alert", move |_| is_presented.set(true))),
             )
@@ -90,7 +90,6 @@ impl Component for Choices {
             )
             .child(
                 Button::new("Discard")
-                    .role(ButtonRole::Destructive)
                     .size(ControlSize::Large)
                     .width(Size::fill())
                     .on_press(self.on_discard.clone()),
