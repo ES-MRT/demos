@@ -184,7 +184,7 @@ mod player {
 #[cfg(not(target_os = "macos"))]
 mod player {
     #[derive(Default)]
-    pub struct Clatter;
+    pub struct Clatter {}
 
     impl Clatter {
         pub const IS_AVAILABLE: bool = false;
